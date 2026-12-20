@@ -9,7 +9,10 @@
 在飞牛 fnOS 上一键运行 AOSP 11～16 容器（默认 AOSP 12，升级时保留已选版本），通过浏览器远程操控，支持 WebSocket（默认）、WebRTC 与 WebTransport 三种投屏通道（H.264/H.265）、ADB 连接、APK 安装、文件管理等。
 
 基于 redroid 容器（redroid）+ 宿主侧 fncast 投屏服务架构，适配飞牛统一网关；不依赖任何第三方投屏镜像或授权组件。
-<img width="1288" height="891" alt="firefox exe_20261128_173237" src="https://github.com/user-attachments/assets/04f97a04-5c0f-4567-aebe-8ec5c30f4f35" />
+
+> **更名说明**：2026年12月12日，安卓模拟器（国内版）更名为**云匣**；2026年12月20日，仓库名变更为 **fnos-yunxia**。所以没有走错，应用没有变化，只是名字变了而已，请牢记新名称 **云匣** 和新仓库名 **fnos-yunxia**。
+
+<img width="1098" height="680" alt="云匣界面预览" src="assets/yunxia-console.png" />
 
 ---
 

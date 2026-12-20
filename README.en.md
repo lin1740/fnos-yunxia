@@ -9,7 +9,10 @@
 Run an AOSP 11-16 container on fnOS with one click (AOSP 12 by default, your choice is preserved on upgrade), remote control via browser, supporting three casting channels — WebSocket (default), WebRTC and WebTransport (H.264/H.265) — plus ADB connection, APK installation, file management, and more.
 
 Based on an redroid container (redroid) + host-side fncast casting service, adapted for the fnOS unified gateway; no third-party casting image or licensed component is required.
-<img width="1288" height="891" alt="firefox exe_20261128_173237" src="https://github.com/user-attachments/assets/83d88119-f6e9-44d8-8b60-7a299f4fe1ae" />
+
+> **Rename notice**: On December 12, 2026, **Android Emulator (China Edition)** was renamed to **YunXia**; on December 20, 2026, the repository was renamed to **fnos-yunxia**. You are in the right place — the app itself has not changed, only its name. Please remember the new name **YunXia** and the new repository name **fnos-yunxia**.
+
+<img width="1098" height="680" alt="YunXia interface preview" src="assets/yunxia-console.png" />
 
 ---
 
