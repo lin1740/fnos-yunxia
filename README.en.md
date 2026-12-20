@@ -183,7 +183,7 @@ Typical results:
 **Step 1: Get the package (pick any channel below)**
 
 1. **Join the community beta-testing QQ group (latest beta package)**: enter the communication, feedback & beta-testing QQ group at https://qm.qq.com/q/DF7nsBatFu to get the latest internal test package and try new features and fixes first
-2. **Official website (public beta)**: visit https://www.lin1740.de5.net/ to download the public beta package
+2. **Official website (public beta)**: visit https://www.lin1740.com/ to download the public beta package
 3. **GitHub Releases (release build)**: download the latest release fpk (filename like `yunxia_all_4.0.3.fpk`) from [GitHub Releases](https://github.com/lin1740/fnos-android-emulator/releases/latest)
 
 **Step 2: Install**
@@ -1604,12 +1604,12 @@ To use a trusted certificate, replace the certificate/key used by 18446 with a r
 3. **Communication, feedback & beta testing QQ group**: https://qm.qq.com/q/DF7nsBatFu
 4. **Source and build issues**: https://github.com/lin1740/fnos-android-emulator/issues
 
-> The first three channels are answered; GitHub Issues is for code, build and compatibility problems. If you are not satisfied with the result or want to contribute, modify the repository source, package it with the fnOS official guide, and submit through the first three channels. The publisher will audit the code and invite you to become a contributor. For details, see the official website: https://www.lin1740.de5.net/
+> The first three channels are answered; GitHub Issues is for code, build and compatibility problems. If you are not satisfied with the result or want to contribute, modify the repository source, package it with the fnOS official guide, and submit through the first three channels. The publisher will audit the code and invite you to become a contributor. For details, see the official website: https://www.lin1740.com/
 
 ---
 
 ## Support the Publisher & Contributors
-If you find this app useful or are satisfied with the publisher, visit the official website: https://www.lin1740.de5.net/ , click "Appreciate / Support" and scan the corresponding QR code to complete a donation. Your generous support is much appreciated — it helps the publisher and other contributors continue maintaining the app. Any amount or no donation is appreciated; please note "donation" in payment remarks, thanks.
+If you find this app useful or are satisfied with the publisher, visit the official website: https://www.lin1740.com/ , click "Appreciate / Support" and scan the corresponding QR code to complete a donation. Your generous support is much appreciated — it helps the publisher and other contributors continue maintaining the app. Any amount or no donation is appreciated; please note "donation" in payment remarks, thanks.
 Or give a star to support the project.
 
 
@@ -1673,7 +1673,7 @@ The following are expressly excluded from the project's Apache-2.0 grant:
 1. redroid container project: https://github.com/remote-android/redroid-doc
 2. scrcpy project: https://github.com/Genymobile/scrcpy
 3. Pion WebRTC: https://github.com/pion/webrtc
-4. YunXia Official Website: https://www.lin1740.de5.net/
+4. YunXia Official Website: https://www.lin1740.com/
 
 ### Acknowledgements
 

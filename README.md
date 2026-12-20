@@ -182,7 +182,7 @@ redroid 容器与画面服务容器的 CPU / 内存上限不是固定值，安�
 **第一步：获取安装包（以下渠道任选其一）**
 
 1. **加入交流内测群（获取最新内测安装包）**：进入交流、反馈和内测体验 QQ 群 https://qm.qq.com/q/DF7nsBatFu ，群内获取最新内测安装包，优先体验新功能和最新修复
-2. **官网下载公测版**：访问官方网站 https://www.lin1740.de5.net/ 下载公测版安装包
+2. **官网下载公测版**：访问官方网站 https://www.lin1740.com/ 下载公测版安装包
 3. **GitHub Releases 发行版**：在 [GitHub Releases](https://github.com/lin1740/fnos-android-emulator/releases/latest) 下载最新发行版 fpk（文件名形如 `yunxia_all_4.0.3.fpk`）
 
 **第二步：安装**
@@ -1621,12 +1621,12 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 3. **交流、反馈和内测体验 QQ 群**：https://qm.qq.com/q/DF7nsBatFu
 4. **源码与构建问题**：https://github.com/lin1740/fnos-android-emulator/issues
 
-> 前三条渠道都会回复；GitHub Issues 适合代码、构建与兼容性问题。如果在反馈之后对处理结果不满意，或想为软件添砖加瓦，可以直接使用仓库源码修改，按飞牛官方打包教程打包后通过前三条渠道提交；发布者审计后会邀请你一起成为贡献者。具体详见官方网站：https://www.lin1740.de5.net/
+> 前三条渠道都会回复；GitHub Issues 适合代码、构建与兼容性问题。如果在反馈之后对处理结果不满意，或想为软件添砖加瓦，可以直接使用仓库源码修改，按飞牛官方打包教程打包后通过前三条渠道提交；发布者审计后会邀请你一起成为贡献者。具体详见官方网站：https://www.lin1740.com/
 
 ---
 
 ## 对发布者和其他贡献者的支持
-如果你觉得这个软件很好，或者对发布者本身感到满意的，通过官网主页：https://www.lin1740.de5.net/ ，点击"赞赏支持一下"进行扫对应的码即可完成赞赏，希望能多多赞赏支持一下，让发布者和其他贡献者得以继续维护软件，无论赞赏多少或者是不赞赏，都在此感谢；在支付的时候请在备注上标注赞赏，感谢。
+如果你觉得这个软件很好，或者对发布者本身感到满意的，通过官网主页：https://www.lin1740.com/ ，点击"赞赏支持一下"进行扫对应的码即可完成赞赏，希望能多多赞赏支持一下，让发布者和其他贡献者得以继续维护软件，无论赞赏多少或者是不赞赏，都在此感谢；在支付的时候请在备注上标注赞赏，感谢。
 或者给一个 star 支持一下项目也行。
 
 
@@ -1688,7 +1688,7 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 1. redroid 容器项目链接：https://github.com/remote-android/redroid-doc
 2. scrcpy 项目链接：https://github.com/Genymobile/scrcpy
 3. 云匣项目与源码：https://github.com/lin1740/fnos-android-emulator
-4. 云匣官方网站：https://www.lin1740.de5.net/
+4. 云匣官方网站：https://www.lin1740.com/
 
 ### 致谢
 
