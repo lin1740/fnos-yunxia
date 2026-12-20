@@ -2,7 +2,7 @@
 
 [中文](README.md) | **English**
 
-![version](https://img.shields.io/badge/version-v4.0.3-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-android-emulator) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-android-emulator) ![license](https://img.shields.io/github/license/lin1740/fnos-android-emulator)
+![version](https://img.shields.io/badge/version-v4.0.3-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
 
 📚 **User Manual & FAQ**: See sections below
 
@@ -184,7 +184,7 @@ Typical results:
 
 1. **Join the community beta-testing QQ group (latest beta package)**: enter the communication, feedback & beta-testing QQ group at https://qm.qq.com/q/DF7nsBatFu to get the latest internal test package and try new features and fixes first
 2. **Official website (public beta)**: visit https://www.lin1740.com/ to download the public beta package
-3. **GitHub Releases (release build)**: download the latest release fpk (filename like `yunxia_all_4.0.3.fpk`) from [GitHub Releases](https://github.com/lin1740/fnos-android-emulator/releases/latest)
+3. **GitHub Releases (release build)**: download the latest release fpk (filename like `yunxia_all_4.0.3.fpk`) from [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest)
 
 **Step 2: Install**
 
@@ -1602,7 +1602,7 @@ To use a trusted certificate, replace the certificate/key used by 18446 with a r
 1. **Publisher email**: andforlin@foxmail.com
 2. **Suggestion & issue feedback survey**: https://wj.qq.com/s2/28029808/2aab/
 3. **Communication, feedback & beta testing QQ group**: https://qm.qq.com/q/DF7nsBatFu
-4. **Source and build issues**: https://github.com/lin1740/fnos-android-emulator/issues
+4. **Source and build issues**: https://github.com/lin1740/fnos-yunxia/issues
 
 > The first three channels are answered; GitHub Issues is for code, build and compatibility problems. If you are not satisfied with the result or want to contribute, modify the repository source, package it with the fnOS official guide, and submit through the first three channels. The publisher will audit the code and invite you to become a contributor. For details, see the official website: https://www.lin1740.com/
 

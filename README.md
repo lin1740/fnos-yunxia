@@ -2,7 +2,7 @@
 
 **中文** | [English](README.en.md)
 
-![version](https://img.shields.io/badge/version-v4.0.3-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-android-emulator) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-android-emulator) ![license](https://img.shields.io/github/license/lin1740/fnos-android-emulator)
+![version](https://img.shields.io/badge/version-v4.0.3-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
 
 📚 **使用手册与常见问题**：见本文档下方各章节
 
@@ -183,7 +183,7 @@ redroid 容器与画面服务容器的 CPU / 内存上限不是固定值，安�
 
 1. **加入交流内测群（获取最新内测安装包）**：进入交流、反馈和内测体验 QQ 群 https://qm.qq.com/q/DF7nsBatFu ，群内获取最新内测安装包，优先体验新功能和最新修复
 2. **官网下载公测版**：访问官方网站 https://www.lin1740.com/ 下载公测版安装包
-3. **GitHub Releases 发行版**：在 [GitHub Releases](https://github.com/lin1740/fnos-android-emulator/releases/latest) 下载最新发行版 fpk（文件名形如 `yunxia_all_4.0.3.fpk`）
+3. **GitHub Releases 发行版**：在 [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest) 下载最新发行版 fpk（文件名形如 `yunxia_all_4.0.3.fpk`）
 
 **第二步：安装**
 
@@ -1619,7 +1619,7 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 1. **发布者邮箱**：andforlin@foxmail.com
 2. **建议、问题反馈问卷**：https://wj.qq.com/s2/28029808/2aab/
 3. **交流、反馈和内测体验 QQ 群**：https://qm.qq.com/q/DF7nsBatFu
-4. **源码与构建问题**：https://github.com/lin1740/fnos-android-emulator/issues
+4. **源码与构建问题**：https://github.com/lin1740/fnos-yunxia/issues
 
 > 前三条渠道都会回复；GitHub Issues 适合代码、构建与兼容性问题。如果在反馈之后对处理结果不满意，或想为软件添砖加瓦，可以直接使用仓库源码修改，按飞牛官方打包教程打包后通过前三条渠道提交；发布者审计后会邀请你一起成为贡献者。具体详见官方网站：https://www.lin1740.com/
 
@@ -1687,7 +1687,7 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 
 1. redroid 容器项目链接：https://github.com/remote-android/redroid-doc
 2. scrcpy 项目链接：https://github.com/Genymobile/scrcpy
-3. 云匣项目与源码：https://github.com/lin1740/fnos-android-emulator
+3. 云匣项目与源码：https://github.com/lin1740/fnos-yunxia
 4. 官方网站：https://www.lin1740.com/
 
 ### 致谢
