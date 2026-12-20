@@ -1688,7 +1688,7 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 1. redroid 容器项目链接：https://github.com/remote-android/redroid-doc
 2. scrcpy 项目链接：https://github.com/Genymobile/scrcpy
 3. 云匣项目与源码：https://github.com/lin1740/fnos-android-emulator
-4. 云匣官方网站：https://www.lin1740.com/
+4. 官方网站：https://www.lin1740.com/
 
 ### 致谢
 

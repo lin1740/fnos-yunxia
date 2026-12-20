@@ -1673,7 +1673,7 @@ The following are expressly excluded from the project's Apache-2.0 grant:
 1. redroid container project: https://github.com/remote-android/redroid-doc
 2. scrcpy project: https://github.com/Genymobile/scrcpy
 3. Pion WebRTC: https://github.com/pion/webrtc
-4. YunXia Official Website: https://www.lin1740.com/
+4. Official Website: https://www.lin1740.com/
 
 ### Acknowledgements
 
