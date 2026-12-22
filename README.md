@@ -2,7 +2,7 @@
 
 **中文** | [English](README.en.md)
 
-![version](https://img.shields.io/badge/version-v4.0.3-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
+![version](https://img.shields.io/badge/version-v4.1.2-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
 
 📚 **使用手册与常见问题**：见本文档下方各章节
 
@@ -11,6 +11,15 @@
 基于 redroid 容器（redroid）+ 宿主侧 fncast 投屏服务架构，适配飞牛统一网关；不依赖任何第三方投屏镜像或授权组件。
 
 > **更名说明**：2026年12月12日，安卓模拟器（国内版）更名为**云匣**；2026年12月20日，仓库名变更为 **fnos-yunxia**。所以没有走错，应用没有变化，只是名字变了而已，请牢记新名称 **云匣** 和新仓库名 **fnos-yunxia**。
+
+### 最近更新（v4.1.2，共 4 条）
+
+1. HTTP 18445 / HTTPS 18446 改为安装时可选择是否对外开放；默认不开放，直接走飞牛应用中心入口仍可正常使用。
+2. 修复 HTTPS 端口直连页面报 NetworkError：自签证书改为标准服务器证书，旧证书自动重建，页面会提示刷新并在浏览器里信任证书。
+3. 修正 HTTP 端口直连时的投屏协议显示：非安全上下文默认使用 WebRTC，并明确提示开放 HTTPS 18446 后可使用完整三种投屏协议。
+4. 日志页补充第三方应用闪退/无响应记录，遇到“点开应用闪一下退回桌面”时可直接导出诊断日志定位。
+
+> **关于解码位置与流畅度**：投屏画面不是在 NAS 上解码，而是在你当前用来访问的设备（电脑 / 手机 / 平板）的浏览器或 APP 中解码，调用的是**访问端设备的 GPU（硬件解码）能力**。因此 NAS 压力与访问端压力是分开的：NAS 负责 AOSP 渲染、画面采集与编码，访问端负责接收和解码。实际是否流畅，同时取决于访问端设备的 GPU/CPU 性能、浏览器/APP 的解码能力、访问端与 NAS 之间的网络带宽和延迟，以及 NAS 端的采集编码能力，不能只看 NAS 的配置，也不能保证所有设备都同样流畅。
 
 <img width="1098" height="680" alt="云匣界面预览" src="assets/yunxia-console.png" />
 
@@ -87,7 +96,7 @@
 
 | 项目 | 最低要求 | 推荐配置 |
 |------|----------|----------|
-| 系统 | 飞牛 fnOS 1.1.8+ | fnOS 最新版 |
+| 系统 | 飞牛 fnOS 1.1.3100+ | fnOS 最新版 |
 | 架构 | x86_64 / aarch64 | x86_64 |
 | CPU | 2 核 | 4 核+ |
 | 内存 | 2 GB | 4 GB+ |
@@ -95,7 +104,7 @@
 | 网络 | 局域网 | — |
 
 > **依赖应用（两种架构都需要）**：本应用在应用清单中声明了依赖应用「binder_linux」（应用中心 appname = `binder_linux_driver`），用于提供容器化 AOSP 必需的内核 binder 支持。请在应用中心先安装并启用该依赖应用；未安装或未启用时，应用中心会阻止安装/启用本应用并给出提示。x86 及尚未内建 binder 的内核由该依赖应用拉起内核模块并挂载 binderfs（飞牛 6.18.18 及以后内核已内建 binder，依赖应用仅作拉起与校验）。
-> **端口调整**：首次安装时可在安装向导中分别设置画面、TURN/STUN 和 ADB 对外端口；**升级不会改动端口**。安装后可用 `bash /vol1/@appcenter/yunxia/scripts/set_ports.sh --show` 查看，用 `--web 18445 --turn 3478 --adb 5556` 修改。三项端口不能重复；改完请同步调整路由器、防火墙或穿透工具。
+> **端口调整**：首次安装时可在安装向导中分别设置画面、TURN/STUN 和 ADB 对外端口，并选择是否开放 HTTP 18445 / HTTPS 18446（两项默认都不开放，直接点「下一步」不会对外开放这两个端口，但飞牛应用中心入口仍可正常访问）；**升级不会改动已有端口与开放状态**。安装后可用 `bash /vol1/@appcenter/yunxia/scripts/set_ports.sh --show` 查看，用 `--web 18445 --turn 3478 --adb 5556` 修改；三项端口不能重复；改完请同步调整路由器、防火墙或穿透工具。
 > **X86 设备**：GPU 直通按能力判定（renderD 节点 + 对应 Mesa/DRI 驱动、且非虚拟显卡）；满足条件才启用，否则自动回退软件渲染。
 > **ARM 设备**：Mali/Adreno 等有可用 panfrost/lima/freedreno 驱动时同样走 GPU 直通，驱动缺失才软件渲染；多数 ARM 内核已内建 binder/binderfs，但依赖应用「binder_linux」同样需要安装并启用。
 >
@@ -139,25 +148,25 @@ redroid 容器与画面服务容器的 CPU / 内存上限不是固定值，安�
 
 ## 端口说明
 
-本应用实际使用以下端口，其中 18445 由飞牛应用中心自动反代，其余端口需根据使用场景自行处理：
+本应用使用以下端口。飞牛应用中心统一入口通过本机回环反代访问 18445，**不依赖对外开放 18445/18446**；是否需要通过 `NAS_IP:端口` 直连，由安装向导里的「端口设置」决定（**4.1.2 起默认都不对外开放**；升级用户沿用原有开放状态）：
 
 | 端口 | 协议 | 用途 | 局域网使用 | 外网访问 |
 |------|------|------|-----------|---------|
-| 18445 | TCP | HTTP 控制台 + 默认 WebSocket 投屏通道 | 自动可用（飞牛反代） | 映射此端口即可（反向代理/内网穿透） |
-| 18446 | TCP + UDP | HTTPS 控制台（自签名证书）；UDP 18446 为 WebTransport（HTTP/3 QUIC）可选投屏通道 | 自动可用 | 映射 TCP 18446 即可；用 WebTransport 需放行 UDP 18446 |
+| 18445 | TCP | HTTP 控制台 + WebSocket 投屏/信令；**默认仅本机回环，供飞牛网关反代**；安装向导勾选开放后才监听局域网/外网 | 安装向导选择开放后可用 | 需先选择开放，再映射此端口 | 
+| 18446 | TCP + UDP | HTTPS 控制台（自签名服务器证书）+ UDP WebTransport（HTTP/3 QUIC）；**默认关闭**，安装向导选择开放后启用 | 安装向导选择开放后可用 | 需先选择开放，再用 TCP 18446 访问控制台；用 WebTransport 还需放行 UDP 18446 |
 | 3478（可自定义） | TCP + UDP | 内置 STUN/TURN 对外端口；WebRTC P2P 失败时提供中继 | 局域网通常不需要中继 | 需同时映射 TCP、UDP |
 | 50000-50029（可自动换段） | UDP | TURN 中继媒体端口段 | 通常无需处理 | 使用内置 TURN 时需映射该段 |
 | 51000-51100 | UDP | WebRTC 媒体直连（可选） | 默认自动使用 | 外网直连需 1:1 映射此段，并设置 `FNCAST_STUN` |
 | 5556 | TCP | ADB 调试（外部 adb connect） | **默认仅本机可用**（需手动开放后局域网可用） | 不建议暴露公网 |
 
 > **注意**：
-> - 飞牛应用中心的 `service_port` 声明 18445，用于统一网关反代，不代表软件只监听这一个端口。
+> - 飞牛应用中心的 `service_port` 声明 18445，用于统一网关反代；不开放 HTTP/HTTPS 端口时，18445 只监听 `127.0.0.1`，统一网关入口照常可用。
 > - 投屏默认走 WebSocket（TCP），不需要 STUN/TURN；在「更多操作 → 投屏通道」切换到 WebRTC 时，才是局域网/公网 P2P 直连优先、失败后才尝试 TURN。安装向导自定义的 3478 是本机内置 STUN/TURN 的**对外端口**，不会关闭 P2P。
 > - 设置页的 STUN/TURN 地址是客户端要访问的服务器地址。若把本机端口改为 3479，应填写 `stun:域名或公网IP:3479`、`turn:域名或公网IP:3479?transport=udp`，并同时放行 `3479/TCP` 与 `3479/UDP`。
 > - Cloudflare 3478、Google 19302 等外部公共 STUN 不受本机自定义端口影响，可以填写多个地址作为备选。
 > - ADB 5556 由宿主机转发到 redroid 容器的 5555，非 Docker 映射，默认仅监听 `127.0.0.1`。
-> - 18445、18446 在局域网内自动可用，无需额外配置；HTTPS 为自签名证书，浏览器首次访问需确认。
-> - 升级不会改动已设置的 HTTP / TURN / ADB 端口；如需手动调整，用 `bash /vol1/@appcenter/yunxia/scripts/set_ports.sh` 统一修改。
+> - 4.1.2 起 18445、18446 默认**不**对外开放；需要 `http://NAS_IP:18445` 或 `https://NAS_IP:18446` 直连时，请在安装向导勾选对应端口（升级沿用原设置）。HTTPS 18446 使用自签名服务器证书，浏览器首次访问需选择「高级 → 继续访问/接受风险」；若页面提示 NetworkError，请点页面上的「刷新页面」后重新信任证书。
+> - 升级不会改动已设置的 HTTP / TURN / ADB 端口与开放状态；如需手动调整，用 `bash /vol1/@appcenter/yunxia/scripts/set_ports.sh` 统一修改（该脚本会保留 `OPEN_WEB` / `OPEN_HTTPS` 设置）。
 > - 需要外网访问时，默认 WebSocket 只需映射控制台 18445 或 18446；如改用 WebRTC，再映射 UDP 51000-51100 并设置 STUN，或放行内置 TURN 的 TCP/UDP 端口及中继 UDP 端口段（也可填写自备 TURN）；用 WebTransport 需放行 UDP 18446。
 
 ## 安装方法
@@ -173,7 +182,7 @@ redroid 容器与画面服务容器的 CPU / 内存上限不是固定值，安�
    - **谷歌服务（GMS）**：选择是否安装谷歌服务框架和 Play 商店（默认不安装，轻量稳定）
    - **分辨率**：可选，分别设置电脑 / 手机 / 平板三端分辨率
    - **硬件视频编码**：默认启用，支持时自动生效
-   - **端口**：画面 / TURN / ADB，默认即可
+   - **端口**：HTTP 18445 / HTTPS 18446 是否对外开放（默认都不开放，可直接下一步；需要直连或 WebTransport 再勾选），画面 / TURN / ADB 端口可留空用默认
    - **局域网直连**：可选，开启后容器获得局域网独立 IP
 4. 等待镜像拉取完成（约 2GB，优先飞牛自带加速源）
 5. 安装完成后点击「打开」即可进入云匣控制台
@@ -186,7 +195,7 @@ redroid 容器与画面服务容器的 CPU / 内存上限不是固定值，安�
 
 1. **加入交流内测群（获取最新内测安装包）**：进入交流、反馈和内测体验 QQ 群 https://qm.qq.com/q/DF7nsBatFu ，群内获取最新内测安装包，优先体验新功能和最新修复
 2. **官网下载公测版**：访问官方网站 https://www.lin1740.com/ 下载公测版安装包
-3. **GitHub Releases 发行版**：在 [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest) 下载最新发行版 fpk（文件名形如 `yunxia_all_4.0.3.fpk`）
+3. **GitHub Releases 发行版**：在 [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest) 下载最新发行版 fpk（文件名形如 `yunxia_all_4.1.2.fpk`）
 
 **第二步：安装**
 
@@ -377,13 +386,13 @@ GMS（Google Mobile Services）是 Google LLC 的专有软件，受著作权法�
 ```
 https://<NAS_IP>:<NAS_端口>/app/yunxia/
 ```
-也可直接访问 fncast 端口：
+如需直接访问 fncast 端口，请先在安装向导勾选开放对应端口（4.1.2 起默认不开放；升级用户沿用原有设置）：
 ```
 http://<NAS_IP>:18445
 https://<NAS_IP>:18446
 ```
 
-局域网下默认 WebSocket 投屏即可使用，WebRTC / WebTransport 也可在「更多操作 → 投屏通道」中切换；所有功能（文件、终端、投屏设置等）均可用。HTTPS 为自签名证书，浏览器首次需确认。
+通过飞牛应用中心入口或 HTTPS 安全上下文打开时，默认 WebSocket 投屏即可使用，WebRTC / WebTransport 也可在「更多操作 → 投屏通道」中切换；若通过纯 HTTP 端口直连，浏览器出于安全限制会隐藏 WebCodecs，页面会自动改用 WebRTC（仅部分通道可用），要使用完整三种投屏协议请改用应用中心入口或 `https://<NAS_IP>:18446`（并放行 UDP 18446 才能使用 WebTransport）。HTTPS 为自签名证书，浏览器首次需信任一次。
 
 ### 飞牛官方远程域名（xxx.fnos.net）
 
@@ -401,9 +410,9 @@ https://<NAS_IP>:18446
 ### 公网 IP / 内网穿透 / 反向代理
 
 如果你有公网 IP 或使用内网穿透（如 frp、ZeroTier、Tailscale 等）：
-- ✅ 默认 WebSocket 投屏走 TCP，只需将 18445（HTTP）或 18446（HTTPS）映射到外网即可打开控制台并投屏
+- ✅ 默认 WebSocket 投屏走 TCP：先在安装向导开放 18445（HTTP）或 18446（HTTPS；升级用户沿用原有开放状态），再把对应端口映射到外网即可打开控制台并投屏
 - ✅ 如需使用 WebRTC 打洞直连：在「设置 → 投屏与连接 → 连接与中继」中配置 STUN/TURN，并把 WebRTC 媒体直连端口 51000-51100（UDP）映射到外网；不能直连时走 TURN（默认对外端口 3478、中继媒体端口段 50000-50029）或自备 TURN
-- ✅ 如需使用 WebTransport（HTTP/3 QUIC）：需放行 UDP 18446，且浏览器要求 HTTPS 安全上下文
+- ✅ 如需使用 WebTransport（HTTP/3 QUIC）：需要开放 HTTPS 18446（TCP+UDP 18446）并使用 HTTPS 安全上下文；纯 HTTP 页面无法使用 WebTransport/WebCodecs
 
 #### 外网访问专项说明（重要）
 
@@ -474,7 +483,7 @@ fncast 投屏服务的控制台账号在**安装向导「控制台账号」**里
 ### 1. 登录
 
 - 通过飞牛应用中心点击「打开」进入，自动注入登录态
-- 直接访问 `http://<NAS_IP>:18445` 或 `https://<NAS_IP>:18446` 时，用安装向导里设定的控制台账号登录（没有默认账号）
+- 已开放对应端口后，直接访问 `http://<NAS_IP>:18445` 或 `https://<NAS_IP>:18446` 时，用安装向导里设定的控制台账号登录（没有默认账号）
 
 ### 2. 主界面
 
@@ -496,7 +505,7 @@ fncast 投屏服务的控制台账号在**安装向导「控制台账号」**里
 
 1. 在「投屏」页点「连接设备」（也可在「设备与功能」确认目标设备）
 2. 页面显示正在连接，成功后面板顶部显示「已连接」及实时分辨率/帧率/码率
-3. 页面默认以 WebSocket 通道起步；可在「更多操作 → 投屏通道」本次页面内切换 WebSocket / WebRTC / WebTransport
+3. 通过应用中心/HTTPS 安全上下文打开时默认以 WebSocket 通道起步；纯 HTTP 端口直连时浏览器隐藏 WebCodecs，页面自动以 WebRTC 起步。可在「更多操作 → 投屏通道」本次页面内切换 WebSocket / WebRTC / WebTransport（切到 WebTransport 需 HTTPS 安全上下文并开放 UDP 18446）
 4. 若失败，页面直接显示原因（HTTP 状态、SDP、ICE 超时、连接中断等）
 
 ### 4. 投屏操作
@@ -646,6 +655,15 @@ AOSP 串口控制台（`androidboot.console=0`）默认关闭，减少内核日�
 - **ARM 设备**：有可用 panfrost/lima/freedreno 驱动时同样走 GPU 直通，否则软件渲染
 
 > GPU/Vulkan/视频硬编解码的完整支持名单见下方「[硬件直通与硬件加速能力](#硬件直通与硬件加速能力)」章节。
+
+#### 访问端（浏览器/APP）解码与流畅度
+
+本应用投屏时，**解码发生在你用来访问的设备上**，不是 NAS 上：NAS 端的 fncast 负责采集和编码，画面通过 WebSocket/WebRTC/WebTransport 送到访问端，由访问端的浏览器或 APP 调用该设备的 GPU 做硬件解码（不支持时回退软件解码）。所以：
+
+- 访问端设备性能越强（GPU 硬解能力、CPU、内存）、浏览器越新，画面通常越流畅；老旧手机/低配电脑可能因软解或解码能力不足而掉帧。
+- 网络带宽与延迟、Wi-Fi 质量也会直接影响体感流畅度；远程/外网访问时还要看上行带宽。
+- NAS 端同样影响上限：AOSP 渲染、采集与软件编码会占用 NAS CPU/GPU，低配 NAS 需要适当降低画质或使用受支持的硬件编码。
+- 因此“是否流畅”要结合 NAS 与访问端两端以及网络实际情况判断，无法仅凭 NAS 型号或单一配置保证。
 
 
 ### 6. 国内 APP 专项优化
@@ -844,6 +862,7 @@ docker exec -u 0 yunxia-redroid setprop persist.sys.serialconsole 0
 ### 第 3 层：画面采集与编码层
 
 - **scrcpy** 通过 AOSP 的 surfaceflinger 采集画面帧（异常时回退 `screenrecord`）
+- **解码在访问端完成**：浏览器/APP 收到 H.264/H.265 流后调用当前访问设备的 GPU 硬解（不支持则软件解码），NAS 不负责最终画面解码
 - 编码成 **H.264**（可选 H.265）视频流，采集长边默认 960（可在「设置 → 画质与编码」中调整）、码率 2.5～10Mbps
 - 通过 **WebSocket（默认）**、**WebRTC** 或 **WebTransport（HTTP/3 QUIC）** 传输到浏览器，可在「更多操作 → 投屏通道」中切换
 - 浏览器解码后显示，**系统媒体音已启用**（`audio_source=output`，Opus 回传；Codec2 软件编码由 `audio_fix.py` 守护巡检）
@@ -1614,6 +1633,7 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 11. **ARM（aarch64）只有硬件编码、没有硬件解码**：包内提供 arm64 硬件编码产物（`daemon-arm64`），ARM 设备可使用硬件编码；但没有 arm64 硬解产物（硬解组件依赖 x86 专有指令），ARM 机器的视频解码全程走软解，帧率偏低属预期
 12. **AOSP 16 依赖宿主内核 ashmem**：内核不提供 ashmem 时容器无法启动（zygote 崩溃），与镜像、GMS 无关
 13. **文件中心权限**：文件类操作以带 `sdcard_rw`（1028）／`inet`（3003）组的 shell 身份执行，失败时回退 root；终端 `/api/exec` 仍保持 2000:2000 不变
+14. **第三方应用闪退**：点开某个 App 闪一下又退回桌面，常见原因包括：该应用只有 32 位 ARM（armeabi-v7a）库而 x86 容器未安装 32 位翻译桥（可按上文用 `scripts/fetch_nb32.sh` 自行补齐）、应用检测模拟器/root、依赖 GMS 或应用自身兼容性问题。4.1.2 起日志页会记录第三方应用的崩溃/无响应包名，可用「日志 → 导出诊断日志」提供信息；但模拟器端无法保证修复所有第三方应用自身闪退。
 
 ---
 
