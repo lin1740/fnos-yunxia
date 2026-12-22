@@ -2,7 +2,7 @@
 
 **中文** | [English](README.en.md)
 
-![version](https://img.shields.io/badge/version-v4.1.2-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
+![version](https://img.shields.io/badge/version-v4.1.3-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
 
 📚 **使用手册与常见问题**：见本文档下方各章节
 
@@ -12,12 +12,11 @@
 
 > **更名说明**：2026年12月12日，安卓模拟器（国内版）更名为**云匣**；2026年12月20日，仓库名变更为 **fnos-yunxia**。所以没有走错，应用没有变化，只是名字变了而已，请牢记新名称 **云匣** 和新仓库名 **fnos-yunxia**。
 
-### 最近更新（v4.1.2，共 4 条）
+### 最近更新（v4.1.3，共 3 条）
 
-1. HTTP 18445 / HTTPS 18446 改为安装时可选择是否对外开放；默认不开放，直接走飞牛应用中心入口仍可正常使用。
-2. 修复 HTTPS 端口直连页面报 NetworkError：自签证书改为标准服务器证书，旧证书自动重建，页面会提示刷新并在浏览器里信任证书。
-3. 修正 HTTP 端口直连时的投屏协议显示：非安全上下文默认使用 WebRTC，并明确提示开放 HTTPS 18446 后可使用完整三种投屏协议。
-4. 日志页补充第三方应用闪退/无响应记录，遇到“点开应用闪一下退回桌面”时可直接导出诊断日志定位。
+1. 优化 GPU 直通兼容性：检测到应用因 Vulkan/OpenGL/EGL 等图形渲染连续闪退时，自动回退软件渲染并记录诊断，避免 GPU 直通下应用打不开。
+2. 增强应用闪退诊断：日志页可明确提示 x86 模拟器下仅 ARM64 的加固应用（如 Pro象棋）因加固壳误判架构而闪退的原因与处理建议。
+3. 其余为稳定性与兼容性改进，不改变已有投屏、端口与账号设置。
 
 > **关于解码位置与流畅度**：投屏画面不是在 NAS 上解码，而是在你当前用来访问的设备（电脑 / 手机 / 平板）的浏览器或 APP 中解码，调用的是**访问端设备的 GPU（硬件解码）能力**。因此 NAS 压力与访问端压力是分开的：NAS 负责 AOSP 渲染、画面采集与编码，访问端负责接收和解码。实际是否流畅，同时取决于访问端设备的 GPU/CPU 性能、浏览器/APP 的解码能力、访问端与 NAS 之间的网络带宽和延迟，以及 NAS 端的采集编码能力，不能只看 NAS 的配置，也不能保证所有设备都同样流畅。
 
@@ -195,7 +194,7 @@ redroid 容器与画面服务容器的 CPU / 内存上限不是固定值，安�
 
 1. **加入交流内测群（获取最新内测安装包）**：进入交流、反馈和内测体验 QQ 群 https://qm.qq.com/q/DF7nsBatFu ，群内获取最新内测安装包，优先体验新功能和最新修复
 2. **官网下载公测版**：访问官方网站 https://www.lin1740.com/ 下载公测版安装包
-3. **GitHub Releases 发行版**：在 [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest) 下载最新发行版 fpk（文件名形如 `yunxia_all_4.1.2.fpk`）
+3. **GitHub Releases 发行版**：在 [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest) 下载最新发行版 fpk（文件名形如 `yunxia_all_4.1.3.fpk`）
 
 **第二步：安装**
 
@@ -1633,7 +1632,8 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 11. **ARM（aarch64）只有硬件编码、没有硬件解码**：包内提供 arm64 硬件编码产物（`daemon-arm64`），ARM 设备可使用硬件编码；但没有 arm64 硬解产物（硬解组件依赖 x86 专有指令），ARM 机器的视频解码全程走软解，帧率偏低属预期
 12. **AOSP 16 依赖宿主内核 ashmem**：内核不提供 ashmem 时容器无法启动（zygote 崩溃），与镜像、GMS 无关
 13. **文件中心权限**：文件类操作以带 `sdcard_rw`（1028）／`inet`（3003）组的 shell 身份执行，失败时回退 root；终端 `/api/exec` 仍保持 2000:2000 不变
-14. **第三方应用闪退**：点开某个 App 闪一下又退回桌面，常见原因包括：该应用只有 32 位 ARM（armeabi-v7a）库而 x86 容器未安装 32 位翻译桥（可按上文用 `scripts/fetch_nb32.sh` 自行补齐）、应用检测模拟器/root、依赖 GMS 或应用自身兼容性问题。4.1.2 起日志页会记录第三方应用的崩溃/无响应包名，可用「日志 → 导出诊断日志」提供信息；但模拟器端无法保证修复所有第三方应用自身闪退。
+14. **第三方应用闪退**：点开某个 App 闪一下又退回桌面，常见原因包括：该应用只有 32 位 ARM（armeabi-v7a）库而 x86 容器未安装 32 位翻译桥（可按上文用 `scripts/fetch_nb32.sh` 自行补齐）、应用检测模拟器/root、依赖 GMS 或应用自身兼容性问题。4.1.2 起日志页会记录第三方应用的崩溃/无响应包名；4.1.3 起还会识别「仅 ARM64 的加固包在 x86 模拟器中误选 x86_64 加固组件（`EM_X86_64 instead of EM_AARCH64`）」这一类闪退（例如部分版本的 Pro象棋），并在日志页直接说明原因：这属于第三方 APK 加固壳的兼容性问题，不是云匣系统故障，请把应用更新到官方最新版或安装未加固/通用架构版本。可用「日志 → 导出诊断日志」提供信息；但模拟器端无法保证修复所有第三方应用自身闪退。
+15. **GPU 直通下某个应用打不开、切软件渲染就正常**：这是该应用与当前 GPU/驱动（常见为 Vulkan 或 OpenGL ES 兼容性）的问题。4.1.3 起，GPU 直通模式下检测到同一批日志里出现 2 次带图形 API 特征的独立崩溃，会自动回退软件渲染并记录诊断（一次性，不会反复切）；需要重新尝试 GPU 直通时执行 `bash scripts/switch_render.sh gpu` 即可。Android 16 镜像因软件渲染会崩溃 SurfaceFlinger，仍保持 GPU 直通不回退。
 
 ---
 
