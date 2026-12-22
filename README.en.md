@@ -2,7 +2,7 @@
 
 [中文](README.md) | **English**
 
-![version](https://img.shields.io/badge/version-v4.1.3-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
+![version](https://img.shields.io/badge/version-v4.1.4-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
 
 📚 **User Manual & FAQ**: See sections below
 
@@ -12,11 +12,10 @@ Based on an redroid container (redroid) + host-side fncast casting service, adap
 
 > **Rename notice**: On December 12, 2026, **Android Emulator (China Edition)** was renamed to **YunXia**; on December 20, 2026, the repository was renamed to **fnos-yunxia**. You are in the right place — the app itself has not changed, only its name. Please remember the new name **YunXia** and the new repository name **fnos-yunxia**.
 
-### Recent Updates (v4.1.3, 3 items)
+### Recent Updates (v4.1.4, 2 items)
 
-1. Improved GPU-passthrough compatibility: if an app repeatedly crashes due to Vulkan/OpenGL/EGL rendering, YunXia now falls back to software rendering automatically and records the diagnosis, so apps no longer fail to open under GPU passthrough.
-2. Better crash diagnosis: the Logs page now explains why some ARM64-only hardened apps (such as Pro象棋) crash on an x86 emulator because the packer picks the x86_64 shell (`EM_X86_64 instead of EM_AARCH64`), and how to work around it.
-3. Other stability and compatibility improvements; existing casting, port and account settings are unchanged.
+1. Unified frame-rate display on the casting page: the top-right indicator and “Device details → Actual FPS” now show the same actual on-screen frame rate; the capture target is kept only in the “Target FPS” setting and tooltip, so target and actual values are no longer mixed together.
+2. Other stability and compatibility improvements; existing casting, port, statistics and account settings are unchanged.
 
 > **Where decoding happens and what affects smoothness**: casting video is **not decoded on the NAS**; it is decoded in the browser or app on the device you are using to access YunXia, using **that client device's GPU (hardware decoding) capability**. NAS load and client load are separate: the NAS renders AOSP, captures and encodes the screen, while the client receives and decodes it. Actual smoothness depends on the client device's GPU/CPU, the browser or app decoder, network bandwidth and latency between client and NAS, and the NAS capture/encoding capability. It cannot be judged from the NAS specs alone, and smooth playback on every device is not guaranteed.
 
@@ -195,7 +194,7 @@ Typical results:
 
 1. **Join the community beta-testing QQ group (latest beta package)**: enter the communication, feedback & beta-testing QQ group at https://qm.qq.com/q/DF7nsBatFu to get the latest internal test package and try new features and fixes first
 2. **Official website (public beta)**: visit https://www.lin1740.com/ to download the public beta package
-3. **GitHub Releases (release build)**: download the latest release fpk (filename like `yunxia_all_4.1.3.fpk`) from [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest)
+3. **GitHub Releases (release build)**: download the latest release fpk (filename like `yunxia_all_4.1.4.fpk`) from [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest)
 
 **Step 2: Install**
 
