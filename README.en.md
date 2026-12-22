@@ -2,7 +2,7 @@
 
 [中文](README.md) | **English**
 
-![version](https://img.shields.io/badge/version-v4.1.2-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
+![version](https://img.shields.io/badge/version-v4.1.3-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
 
 📚 **User Manual & FAQ**: See sections below
 
@@ -12,12 +12,11 @@ Based on an redroid container (redroid) + host-side fncast casting service, adap
 
 > **Rename notice**: On December 12, 2026, **Android Emulator (China Edition)** was renamed to **YunXia**; on December 20, 2026, the repository was renamed to **fnos-yunxia**. You are in the right place — the app itself has not changed, only its name. Please remember the new name **YunXia** and the new repository name **fnos-yunxia**.
 
-### Recent Updates (v4.1.2, 4 items)
+### Recent Updates (v4.1.3, 3 items)
 
-1. HTTP 18445 / HTTPS 18446 are now opt-in in the install wizard: both stay closed by default, while opening the app from fnOS App Center keeps working normally.
-2. Fixed the NetworkError on direct HTTPS port access: the self-signed certificate is now a standard server certificate, old certificates are rebuilt automatically, and the page tells you to refresh and trust the certificate in your browser.
-3. Fixed protocol reporting on plain HTTP port access: insecure contexts now default to WebRTC and clearly explain that opening HTTPS 18446 enables all three casting protocols.
-4. The Logs page now records third-party app crashes/ANRs, so “tap an app and it flashes back to the home screen” can be diagnosed via the exported diagnostic log.
+1. Improved GPU-passthrough compatibility: if an app repeatedly crashes due to Vulkan/OpenGL/EGL rendering, YunXia now falls back to software rendering automatically and records the diagnosis, so apps no longer fail to open under GPU passthrough.
+2. Better crash diagnosis: the Logs page now explains why some ARM64-only hardened apps (such as Pro象棋) crash on an x86 emulator because the packer picks the x86_64 shell (`EM_X86_64 instead of EM_AARCH64`), and how to work around it.
+3. Other stability and compatibility improvements; existing casting, port and account settings are unchanged.
 
 > **Where decoding happens and what affects smoothness**: casting video is **not decoded on the NAS**; it is decoded in the browser or app on the device you are using to access YunXia, using **that client device's GPU (hardware decoding) capability**. NAS load and client load are separate: the NAS renders AOSP, captures and encodes the screen, while the client receives and decodes it. Actual smoothness depends on the client device's GPU/CPU, the browser or app decoder, network bandwidth and latency between client and NAS, and the NAS capture/encoding capability. It cannot be judged from the NAS specs alone, and smooth playback on every device is not guaranteed.
 
@@ -196,7 +195,7 @@ Typical results:
 
 1. **Join the community beta-testing QQ group (latest beta package)**: enter the communication, feedback & beta-testing QQ group at https://qm.qq.com/q/DF7nsBatFu to get the latest internal test package and try new features and fixes first
 2. **Official website (public beta)**: visit https://www.lin1740.com/ to download the public beta package
-3. **GitHub Releases (release build)**: download the latest release fpk (filename like `yunxia_all_4.1.2.fpk`) from [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest)
+3. **GitHub Releases (release build)**: download the latest release fpk (filename like `yunxia_all_4.1.3.fpk`) from [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest)
 
 **Step 2: Install**
 
@@ -1615,7 +1614,8 @@ To use a trusted certificate, replace the certificate/key used by 18446 with a r
 12. **AOSP 16 requires host kernel ashmem**: without ashmem the container cannot boot (zygote crash); unrelated to the image or GMS
 13. **File center permissions**: file operations run as shell with `sdcard_rw` (1028) / `inet` (3003) groups, falling back to root on failure; the terminal `/api/exec` stays at 2000:2000
 14. **One-time preparation happens during installation**: hardware video encoding enablement, container resource limits, system hardening, and GPU permission fixes are done at install time to reduce background restarts and resource contention on first cast
-15. **Third-party app crashes**: an app that flashes its splash screen and returns to the home screen often has one of these causes: it ships only 32-bit ARM (armeabi-v7a) libraries while the x86 container has no 32-bit translation bridge installed (see `scripts/fetch_nb32.sh` above), it detects an emulator/root, it depends on GMS, or the app itself is incompatible. Since 4.1.2 the Logs page records the package name of third-party crashes/ANRs, and "Logs → Export diagnostic log" can be used for feedback; however the emulator cannot guarantee fixing crashes caused by third-party apps themselves.
+15. **Third-party app crashes**: an app that flashes its splash screen and returns to the home screen often has one of these causes: it ships only 32-bit ARM (armeabi-v7a) libraries while the x86 container has no 32-bit translation bridge installed (see `scripts/fetch_nb32.sh` above), it detects an emulator/root, it depends on GMS, or the app itself is incompatible. Since 4.1.2 the Logs page records the package name of third-party crashes/ANRs; since 4.1.3 it also recognises the `EM_X86_64 instead of EM_AARCH64` crash of ARM64-only hardened apps (for example some Pro象棋 builds) and explains that it is a third-party packer compatibility issue, not a YunXia system fault; update the app to the latest official build or use an unhardened / universal build. "Logs → Export diagnostic log" can be used for feedback; however the emulator cannot guarantee fixing crashes caused by third-party apps themselves.
+16. **An app fails to open under GPU passthrough but works with software rendering**: this is a Vulkan/OpenGL ES compatibility issue between that app and the current GPU/driver. Since 4.1.3, in GPU passthrough mode, if the crash buffer contains 2 independent graphics-related crash blocks, YunXia automatically falls back to software rendering once and records the diagnosis; run `bash scripts/switch_render.sh gpu` to retry GPU passthrough. Android 16 images keep GPU passthrough because software rendering crashes SurfaceFlinger there.
 
 ---
 
