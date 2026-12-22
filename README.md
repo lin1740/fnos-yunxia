@@ -2,7 +2,7 @@
 
 **中文** | [English](README.en.md)
 
-![version](https://img.shields.io/badge/version-v4.1.4-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
+![version](https://img.shields.io/badge/version-v4.1.5-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
 
 📚 **使用手册与常见问题**：见本文档下方各章节
 
@@ -12,10 +12,11 @@
 
 > **更名说明**：2026年12月12日，安卓模拟器（国内版）更名为**云匣**；2026年12月20日，仓库名变更为 **fnos-yunxia**。所以没有走错，应用没有变化，只是名字变了而已，请牢记新名称 **云匣** 和新仓库名 **fnos-yunxia**。
 
-### 最近更新（v4.1.4，共 2 条）
+### 最近更新（v4.1.5，共 3 条）
 
-1. 统一投屏页帧率显示：右上角与「设备详情 → 实际帧率」统一显示同一个实际画面帧率，采集目标只保留在「目标帧率」设置与提示中，避免把目标和实际混在一起造成误读。
-2. 其余为稳定性与兼容性改进，不改变已有投屏、端口、统计与账号设置。
+1. 修复在飞牛桌面或内嵌窗口里反复跳回登录页造成的白屏/黑屏闪烁和启动页卡住：Cookie 未落下时自动改用一次性令牌进入，并限制自动跳转频率。
+2. 增强投屏触控兼容性：增加独立透明触控层，避免部分手机浏览器或 WebView 吞掉点击、拖动和多指操作。
+3. 其余为稳定性与兼容性改进，不改变已有投屏、端口、统计与账号设置。
 
 > **关于解码位置与流畅度**：投屏画面不是在 NAS 上解码，而是在你当前用来访问的设备（电脑 / 手机 / 平板）的浏览器或 APP 中解码，调用的是**访问端设备的 GPU（硬件解码）能力**。因此 NAS 压力与访问端压力是分开的：NAS 负责 AOSP 渲染、画面采集与编码，访问端负责接收和解码。实际是否流畅，同时取决于访问端设备的 GPU/CPU 性能、浏览器/APP 的解码能力、访问端与 NAS 之间的网络带宽和延迟，以及 NAS 端的采集编码能力，不能只看 NAS 的配置，也不能保证所有设备都同样流畅。
 
@@ -193,7 +194,7 @@ redroid 容器与画面服务容器的 CPU / 内存上限不是固定值，安�
 
 1. **加入交流内测群（获取最新内测安装包）**：进入交流、反馈和内测体验 QQ 群 https://qm.qq.com/q/DF7nsBatFu ，群内获取最新内测安装包，优先体验新功能和最新修复
 2. **官网下载公测版**：访问官方网站 https://www.lin1740.com/ 下载公测版安装包
-3. **GitHub Releases 发行版**：在 [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest) 下载最新发行版 fpk（文件名形如 `yunxia_all_4.1.4.fpk`）
+3. **GitHub Releases 发行版**：在 [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest) 下载最新发行版 fpk（文件名形如 `yunxia_all_4.1.5.fpk`）
 
 **第二步：安装**
 
