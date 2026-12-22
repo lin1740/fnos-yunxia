@@ -2,7 +2,7 @@
 
 [中文](README.md) | **English**
 
-![version](https://img.shields.io/badge/version-v4.0.3-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
+![version](https://img.shields.io/badge/version-v4.1.2-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
 
 📚 **User Manual & FAQ**: See sections below
 
@@ -11,6 +11,15 @@ Run an AOSP 11-16 container on fnOS with one click (AOSP 12 by default, your cho
 Based on an redroid container (redroid) + host-side fncast casting service, adapted for the fnOS unified gateway; no third-party casting image or licensed component is required.
 
 > **Rename notice**: On December 12, 2026, **Android Emulator (China Edition)** was renamed to **YunXia**; on December 20, 2026, the repository was renamed to **fnos-yunxia**. You are in the right place — the app itself has not changed, only its name. Please remember the new name **YunXia** and the new repository name **fnos-yunxia**.
+
+### Recent Updates (v4.1.2, 4 items)
+
+1. HTTP 18445 / HTTPS 18446 are now opt-in in the install wizard: both stay closed by default, while opening the app from fnOS App Center keeps working normally.
+2. Fixed the NetworkError on direct HTTPS port access: the self-signed certificate is now a standard server certificate, old certificates are rebuilt automatically, and the page tells you to refresh and trust the certificate in your browser.
+3. Fixed protocol reporting on plain HTTP port access: insecure contexts now default to WebRTC and clearly explain that opening HTTPS 18446 enables all three casting protocols.
+4. The Logs page now records third-party app crashes/ANRs, so “tap an app and it flashes back to the home screen” can be diagnosed via the exported diagnostic log.
+
+> **Where decoding happens and what affects smoothness**: casting video is **not decoded on the NAS**; it is decoded in the browser or app on the device you are using to access YunXia, using **that client device's GPU (hardware decoding) capability**. NAS load and client load are separate: the NAS renders AOSP, captures and encodes the screen, while the client receives and decodes it. Actual smoothness depends on the client device's GPU/CPU, the browser or app decoder, network bandwidth and latency between client and NAS, and the NAS capture/encoding capability. It cannot be judged from the NAS specs alone, and smooth playback on every device is not guaranteed.
 
 <img width="1098" height="680" alt="YunXia interface preview" src="assets/yunxia-console.png" />
 
@@ -87,32 +96,32 @@ Based on an redroid container (redroid) + host-side fncast casting service, adap
 
 ## Port Reference
 
-This application uses the following ports. Only 18445 is automatically reverse-proxied by fnOS; all other ports must be handled manually depending on your use case:
+YunXia uses the following ports. The fnOS App Center entry reaches 18445 through a loopback reverse proxy and **does not require opening 18445/18446 externally**. Whether direct `NAS_IP:port` access is available is decided by the “Ports” step in the install wizard (**closed by default since 4.1.2**; upgrades keep the previous state):
 
 | Port | Protocol | Purpose | LAN Use | External Access |
 |------|----------|---------|---------|-----------------|
-| 18445 | TCP | HTTP console + default WebSocket casting channel | Auto (fnOS reverse proxy) | Map this port (reverse proxy / tunnel) |
-| 18446 | TCP + UDP | HTTPS console (self-signed); UDP 18446 is the optional WebTransport (HTTP/3 QUIC) channel | Auto | Map TCP 18446; allow UDP 18446 for WebTransport |
+| 18445 | TCP | HTTP console + WebSocket casting/signaling; **loopback only by default** for the fnOS gateway reverse proxy; listens on LAN/WAN only after opting in during install | Available after opting in | Opt in first, then map this port |
+| 18446 | TCP + UDP | HTTPS console (self-signed server certificate) + UDP WebTransport (HTTP/3 QUIC); **closed by default**, enabled only when opted in during install | Available after opting in | Opt in first, then use TCP 18446; allow UDP 18446 for WebTransport |
 | 3478 (configurable) | TCP + UDP | Built-in STUN/TURN external port; relay fallback for WebRTC when P2P fails | Usually unnecessary on LAN | Forward both TCP and UDP |
 | 50000-50029 (auto-adjustable) | UDP | TURN relay media range | Usually unnecessary | Forward when using built-in TURN |
 | 51000-51100 | UDP | WebRTC direct media (optional) | Used automatically | 1:1 port mapping plus `FNCAST_STUN` required for direct external media |
 | 5556 | TCP | ADB debugging (external adb connect) | **Localhost only by default** (manual open required for LAN) | Not recommended for the Internet |
 
 > **Notes:**
-> - The fnOS App Center `service_port` declares 18445 for the unified gateway reverse proxy — it does not mean the app only listens on this one port.
+> - The fnOS App Center `service_port` declares 18445 for the unified gateway reverse proxy; when the HTTP/HTTPS ports are not opened, 18445 listens on `127.0.0.1` only and the App Center entry still works.
 > - Casting uses WebSocket (TCP) by default and needs no STUN/TURN. Only when switching to WebRTC in "More → Casting channel" is LAN/public P2P tried first, then TURN. Changing port 3478 in the installer changes the built-in STUN/TURN **external port**; it does not disable P2P.
 > - The STUN/TURN fields in Settings are client-facing server addresses. If the local port is changed to 3479, use `stun:host:3479` and `turn:host:3479?transport=udp`, then forward both `3479/TCP` and `3479/UDP`.
 > - Public STUN services such as Cloudflare on 3478 and Google on 19302 are independent of the local custom port; multiple addresses may be configured as fallbacks.
 > - ADB 5556 is forwarded by the host to the redroid container's port 5555 — not a Docker mapping; it listens on `127.0.0.1` by default.
-> - 18445 and 18446 work automatically on the LAN with no extra configuration; HTTPS uses a self-signed certificate, confirm it once in the browser.
-> - Upgrades do not change configured HTTP/TURN/ADB ports; to change them manually, use `bash /vol1/@appcenter/yunxia/scripts/set_ports.sh`.
+> - Since 4.1.2, 18445 and 18446 are **not** exposed by default. To use `http://NAS_IP:18445` or `https://NAS_IP:18446` directly, enable the corresponding port in the install wizard (upgrades keep the existing setting). HTTPS 18446 uses a self-signed server certificate: choose “Advanced → Accept the Risk and Continue” on first visit. If the page reports NetworkError, click “Refresh page” and trust the certificate again.
+> - Upgrades do not change configured HTTP/TURN/ADB ports or their open state; to change them manually, use `bash /vol1/@appcenter/yunxia/scripts/set_ports.sh` (it preserves `OPEN_WEB` / `OPEN_HTTPS`).
 > - For external access the default WebSocket channel only needs console port 18445 or 18446; for WebRTC also map UDP 51000-51100 with STUN, or forward the built-in TURN TCP/UDP port and relay UDP range (or use an external TURN); for WebTransport allow UDP 18446.
 
 ## Installation Requirements
 
 | Item | Minimum | Recommended |
 |------|---------|-------------|
-| System | fnOS 1.1.8+ | Latest fnOS |
+| System | fnOS 1.1.3100+ | Latest fnOS |
 | Architecture | x86_64 / aarch64 | x86_64 |
 | CPU | 2 cores | 4 cores+ |
 | Memory | 2 GB | 4 GB+ |
@@ -174,7 +183,7 @@ Typical results:
    - **Google Services (GMS)**: Choose whether to install Google Services Framework and Play Store (default: not installed, lightweight and stable)
    - **Resolution**: Optional, set PC / phone / tablet resolutions separately
    - **Hardware video encoding**: Enabled by default, active when supported
-   - **Ports**: console / TURN / ADB, defaults work fine
+   - **Ports**: whether to expose HTTP 18445 / HTTPS 18446 (both closed by default — just click Next; enable them only if you need direct access or WebTransport), plus optional console / TURN / ADB ports
    - **LAN direct access**: Optional, gives the container a dedicated LAN IP
 4. Wait for image pull to complete (~2GB, fnOS built-in mirror preferred)
 5. Click "Open" after installation to enter the YunXia console
@@ -187,7 +196,7 @@ Typical results:
 
 1. **Join the community beta-testing QQ group (latest beta package)**: enter the communication, feedback & beta-testing QQ group at https://qm.qq.com/q/DF7nsBatFu to get the latest internal test package and try new features and fixes first
 2. **Official website (public beta)**: visit https://www.lin1740.com/ to download the public beta package
-3. **GitHub Releases (release build)**: download the latest release fpk (filename like `yunxia_all_4.0.3.fpk`) from [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest)
+3. **GitHub Releases (release build)**: download the latest release fpk (filename like `yunxia_all_4.1.2.fpk`) from [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest)
 
 **Step 2: Install**
 
@@ -378,13 +387,13 @@ Click "Open" in fnOS App Center, or directly access:
 ```
 https://<NAS_IP>:<NAS_PORT>/app/yunxia/
 ```
-You can also access the fncast ports directly:
+To access the fncast ports directly, first enable the corresponding port in the install wizard (both are closed by default since 4.1.2; upgrades keep the existing setting):
 ```
 http://<NAS_IP>:18445
 https://<NAS_IP>:18446
 ```
 
-On the LAN the default WebSocket casting works out of the box; WebRTC / WebTransport can also be switched in "More → Casting channel". All features (files, terminal, casting settings, etc.) are available. HTTPS uses a self-signed certificate; confirm it once in the browser.
+Through the fnOS App Center entry or an HTTPS secure context, the default WebSocket casting works out of the box; WebRTC / WebTransport can also be switched in "More → Casting channel". On a plain HTTP port, browsers hide WebCodecs for security, so the page automatically starts with WebRTC (only part of the channels are available); use the App Center entry or `https://<NAS_IP>:18446` for all three protocols (WebTransport also requires UDP 18446 to be reachable). HTTPS uses a self-signed certificate; trust it once in the browser.
 
 ### fnOS Official Remote Domain (xxx.fnos.net)
 
@@ -402,9 +411,9 @@ When accessing via the fnOS mobile APP built-in browser:
 ### Public IP / Intranet Penetration / Reverse Proxy
 
 If you have a public IP or use intranet penetration (frp, ZeroTier, Tailscale, etc.):
-- ✅ The default WebSocket channel runs over TCP: map 18445 (HTTP) or 18446 (HTTPS) externally to open the console and cast
+- ✅ The default WebSocket channel runs over TCP: first enable 18445 (HTTP) or 18446 (HTTPS) in the install wizard (upgrades keep the previous open state), then map that port externally to open the console and cast
 - ✅ For WebRTC direct connection: configure STUN/TURN in "Settings → Casting & Connection → Connection & Relay" and map WebRTC direct media UDP 51000-51100; when direct connectivity fails use TURN (default external port 3478, relay range 50000-50029) or your own TURN
-- ✅ For WebTransport (HTTP/3 QUIC): allow UDP 18446; browsers require an HTTPS secure context
+- ✅ For WebTransport (HTTP/3 QUIC): opt in to HTTPS 18446 (TCP + UDP 18446) and use an HTTPS secure context; plain HTTP pages cannot use WebTransport/WebCodecs
 
 #### External Network Access Guide (Important)
 
@@ -464,7 +473,7 @@ The console account for the fncast casting service is set in the **installer wiz
 | Username | Console account from the wizard: 3–32 characters, letters, digits, underscore, dot or hyphen only |
 | Password | Console password from the wizard: 8–64 characters, must contain both letters and digits; weak passwords such as admin or 12345678 and sequences such as 1234 or abcd are rejected |
 
-> Login state is auto-injected when accessing via the fnOS unified gateway. When accessing 18445/18446 directly, log in with this account; to change it later, open "Settings → Account & Security".
+> Login state is auto-injected when accessing via the fnOS unified gateway. After enabling the port, direct access at 18445/18446 also uses this account; to change it later, open "Settings → Account & Security".
 >
 > Upgrading or reinstalling while keeping data preserves the existing console account and does not overwrite it with the account entered in the installer wizard. The login page shows only the account field, password field and login button. If the old password is forgotten, run `cmd/reset_admin` on the NAS to reset it.
 
@@ -474,7 +483,7 @@ The console account for the fncast casting service is set in the **installer wiz
 ### 1. Login
 
 - Open from fnOS App Center — the login state is injected automatically
-- Direct access at `http://<NAS_IP>:18445` or `https://<NAS_IP>:18446` uses the console account set in the installer wizard (there is no default account)
+- After enabling the corresponding port, direct access at `http://<NAS_IP>:18445` or `https://<NAS_IP>:18446` uses the console account set in the installer wizard (there is no default account)
 
 ### 2. Main Interface
 
@@ -496,7 +505,7 @@ The console is a single-page app; the left sidebar (bottom navigation on narrow 
 
 1. On the "Cast" page click "Connect device" (or confirm the target in "Devices & Features")
 2. The page shows connecting; once ready the top bar shows "Connected" with live resolution/fps/bitrate
-3. The page always starts with the WebSocket channel; switch between WebSocket / WebRTC / WebTransport in "More → Casting channel" (applies to the current page only)
+3. Through the App Center entry or an HTTPS secure context the page starts with the WebSocket channel; on a plain HTTP port browsers hide WebCodecs, so it starts with WebRTC. Switch between WebSocket / WebRTC / WebTransport in "More → Casting channel" (applies to the current page only; WebTransport needs HTTPS and UDP 18446)
 4. On failure the page shows the reason (HTTP status, SDP, ICE timeout, disconnect, etc.)
 
 ### 4. Screen Controls
@@ -654,6 +663,15 @@ AOSP serial console (`androidboot.console=0`) disabled by default, reducing perf
 | NVIDIA | ✅ | ✅ | ✅ NVDEC | ✅ NVENC (only if vainfo reports EncSlice; otherwise software) |
 
 > Platforms without HW decode/encode automatically fall back to software; functionality is unaffected with higher CPU usage. Host VAAPI capability is auto-detected at install time (vainfo).
+
+#### Client-Side (Browser/App) Decoding and Smoothness
+
+During casting, **decoding happens on the device you are using to view the stream, not on the NAS**: the NAS-side fncast captures and encodes the screen, sends it over WebSocket/WebRTC/WebTransport, and the browser or app on the client device decodes it with that device's GPU (falling back to software decoding when unavailable). Therefore:
+
+- A stronger client device (GPU hardware decode, CPU, memory) and a newer browser generally mean smoother video; old phones or low-end PCs may drop frames due to software decoding or limited decode capability.
+- Network bandwidth, latency and Wi-Fi quality directly affect perceived smoothness; remote access is also limited by upstream bandwidth.
+- The NAS still sets the ceiling: AOSP rendering, capture and software encoding consume NAS CPU/GPU; low-end NAS boxes should lower quality or use supported hardware encoding.
+- “Will it be smooth?” must be judged from both the NAS and the client device plus the actual network conditions; no single NAS spec or configuration can guarantee it.
 
 ### 6. Domestic App Optimization
 
@@ -1597,6 +1615,7 @@ To use a trusted certificate, replace the certificate/key used by 18446 with a r
 12. **AOSP 16 requires host kernel ashmem**: without ashmem the container cannot boot (zygote crash); unrelated to the image or GMS
 13. **File center permissions**: file operations run as shell with `sdcard_rw` (1028) / `inet` (3003) groups, falling back to root on failure; the terminal `/api/exec` stays at 2000:2000
 14. **One-time preparation happens during installation**: hardware video encoding enablement, container resource limits, system hardening, and GPU permission fixes are done at install time to reduce background restarts and resource contention on first cast
+15. **Third-party app crashes**: an app that flashes its splash screen and returns to the home screen often has one of these causes: it ships only 32-bit ARM (armeabi-v7a) libraries while the x86 container has no 32-bit translation bridge installed (see `scripts/fetch_nb32.sh` above), it detects an emulator/root, it depends on GMS, or the app itself is incompatible. Since 4.1.2 the Logs page records the package name of third-party crashes/ANRs, and "Logs → Export diagnostic log" can be used for feedback; however the emulator cannot guarantee fixing crashes caused by third-party apps themselves.
 
 ---
 
