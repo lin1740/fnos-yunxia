@@ -12,11 +12,12 @@ Based on an redroid container (redroid) + host-side fncast casting service, adap
 
 > **Rename notice**: On December 12, 2026, **Android Emulator (China Edition)** was renamed to **YunXia**; on December 20, 2026, the repository was renamed to **fnos-yunxia**. You are in the right place — the app itself has not changed, only its name. Please remember the new name **YunXia** and the new repository name **fnos-yunxia**.
 
-### Recent Updates (v4.1.5, 3 items)
+### Recent Updates (v4.1.5, 4 items)
 
 1. Fixed white/black screen flicker and stuck startup pages caused by repeatedly bouncing back to the login page inside the fnOS desktop or embedded windows: when cookies cannot be stored, YunXia now enters with a one-time token and rate-limits automatic redirects.
 2. Improved casting touch compatibility: an independent transparent touch layer plus a touch-event fallback for older WebViews; control requests now carry the login token, fixing “video plays but taps do nothing” and “rotate 90° does nothing” on LAN or embedded pages.
-3. Rotation now only turns the Android screen to the user-selected direction, without forcing full screen or locking landscape; full screen remains a manual tap. Rotation failures are reported instead of showing a false success. Existing casting, port, statistics and account settings are unchanged.
+3. Rotation now only turns the Android screen to the user-selected direction, without forcing full screen or locking landscape; full screen remains a manual tap. Rotation failures are reported instead of showing a false success.
+4. Installation statistics: users upgrading from older versions also report anonymously once; one NAS still counts as one user. Existing casting, port and account settings are unchanged.
 
 > **Where decoding happens and what affects smoothness**: casting video is **not decoded on the NAS**; it is decoded in the browser or app on the device you are using to access YunXia, using **that client device's GPU (hardware decoding) capability**. NAS load and client load are separate: the NAS renders AOSP, captures and encodes the screen, while the client receives and decodes it. Actual smoothness depends on the client device's GPU/CPU, the browser or app decoder, network bandwidth and latency between client and NAS, and the NAS capture/encoding capability. It cannot be judged from the NAS specs alone, and smooth playback on every device is not guaranteed.
 
