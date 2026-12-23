@@ -12,12 +12,13 @@
 
 > **更名说明**：2026年12月12日，安卓模拟器（国内版）更名为**云匣**；2026年12月20日，仓库名变更为 **fnos-yunxia**。所以没有走错，应用没有变化，只是名字变了而已，请牢记新名称 **云匣** 和新仓库名 **fnos-yunxia**。
 
-### 最近更新（v4.1.5，共 4 条）
+### 最近更新（v4.1.5，共 5 条）
 
 1. 修复在飞牛桌面或内嵌窗口里反复跳回登录页造成的白屏/黑屏闪烁和启动页卡住：Cookie 未落下时自动改用一次性令牌进入，并限制自动跳转频率。
 2. 增强投屏触控兼容性：增加独立透明触控层并补旧版 WebView 触摸事件兜底；控制请求自动携带登录令牌，解决局域网/内嵌页面「能看不能点」和「旋转 90° 没反应」。
 3. 旋转只按用户选择的方向旋转安卓画面，不强制全屏或锁横屏；需要全屏时由用户手动点击全屏。旋转失败会明确提示不再假装成功。
 4. 安装统计优化：从旧版本升级上来的用户也会匿名补报一次；4.1.5 起版本变化时同步当前版本，统计后台新增「当前版本分布」「最近版本更新」，方便查看哪些用户已升级、哪些还是旧版。同一台 NAS 仍只计 1 位用户，用户端界面不变。
+5. 容器权限整改：移除 redroid 容器的 `privileged` 特权模式，改为按 AOSP 实际需要显式声明最小能力集和必要设备，同时保留自定义 seccomp 拦截高危系统调用；投屏、控制、文件与端口能力保持不变。
 
 > **关于解码位置与流畅度**：投屏画面不是在 NAS 上解码，而是在你当前用来访问的设备（电脑 / 手机 / 平板）的浏览器或 APP 中解码，调用的是**访问端设备的 GPU（硬件解码）能力**。因此 NAS 压力与访问端压力是分开的：NAS 负责 AOSP 渲染、画面采集与编码，访问端负责接收和解码。实际是否流畅，同时取决于访问端设备的 GPU/CPU 性能、浏览器/APP 的解码能力、访问端与 NAS 之间的网络带宽和延迟，以及 NAS 端的采集编码能力，不能只看 NAS 的配置，也不能保证所有设备都同样流畅。
 
@@ -822,7 +823,7 @@ docker exec -u 0 yunxia-redroid setprop persist.sys.serialconsole 0
 │  │ AOSP 11～16      │  │  HTTP  :18445   │  │
 │  │  ADB :5555       │  │  HTTPS :18446   │  │
 │  │  bridge 网络     │  │  UDP   :18446   │  │
-│  │  privileged      │  │  (WebTransport) │  │
+│  │  非特权+最小能力  │  │  (WebTransport) │  │
 │  │                  │  │  非 root 用户    │  │
 │  └──────────────────┘  └─────────────────┘  │
 │            │                    ▲           │
@@ -847,7 +848,7 @@ docker exec -u 0 yunxia-redroid setprop persist.sys.serialconsole 0
 
 - 不是全虚拟机，而是**进程级容器隔离**，AOSP 用户态直接运行在宿主 Linux 内核上
 - 与宿主共享同一个内核，**不翻译 CPU 指令**，性能接近原生
-- 提供文件系统、网络、进程隔离；redroid 容器以 `privileged` 模式运行（redroid 上游官方要求，用于 binder 设备访问）
+- 提供文件系统、网络、进程隔离；redroid 容器不使用 `privileged`，改为显式声明 AOSP 实际需要的最小能力集（`cap_add`）、必要设备与自定义 seccomp 过滤，binderfs 由容器内自行挂载
 
 ### 第 2 层：GPU 渲染翻译层
 
@@ -938,7 +939,7 @@ AOSP 系统服务这一行属**容器命名空间内**的进程，不是宿主�
 | 应用 | `run-as` | 容器 | 容器内 root 进程 |
 |---|---|---|---|
 | OpenCode 1.19.x（已上架） | `package` | 无容器（CLI + unix socket） | 0 |
-| 本应用 | `package` | `yunxia-redroid`（特权，redroid 必需） | `yunxia-redroid` 内为 AOSP 系统服务（init/netd/vold/installd/ueventd/storaged/zygote），跑 AOSP 必然存在；fncast 在宿主侧以包用户运行 |
+| 本应用 | `package` | `yunxia-redroid`（非特权，显式最小能力集 + seccomp） | `yunxia-redroid` 内为 AOSP 系统服务（init/netd/vold/installd/ueventd/storaged/zygote），跑 AOSP 必然存在；fncast 在宿主侧以包用户运行 |
 
 差异来自产品形态：OpenCode 不运行 AOSP 用户态，因此没有 AOSP 系统进程；本应用要跑 AOSP，`init`/`netd`/`vold` 等必须由 root 启动。应用自身与其全部辅助进程（网关、守护、fncast、dexopt 排程）在宿主侧均为非 root。
 
@@ -955,7 +956,7 @@ AOSP 系统服务这一行属**容器命名空间内**的进程，不是宿主�
 | **全部权限** | 解除上述过滤（`seccomp=unconfined`），容器内可执行这些高危操作 | 明确知道后果、NAS 只有自己使用的调试场景 |
 
 - 选择结果会写到 `/vol1/@appdata/yunxia/profile-level`，升级和后续启用都会沿用，不会因为重启被重置；想改级别就重新安装并在向导里改选。
-- **三档的 redroid 容器都以 Docker 特权模式运行**——这是 redroid 跑 AOSP 的硬性前提（非特权容器 `/sys` 只读，`system_server`、`installd`、`netd` 会直接崩溃，系统起不来；已实测，即使给足全部 capability 与设备权限也一样）。因此「无 root」档的含义是**关闭用户可达的 root 入口**（无 su、`adb root` 被拒、ADB 只绑本机），而不是不使用特权容器；应用本体在所有档位都不申请宿主 root。向导里已明确提示：不接受可以取消安装。
+- **三档的 redroid 容器都不使用 Docker privileged 模式**：4.1.5 起改为显式声明 17 项 AOSP 实际需要的能力（`cap_add`）、必要设备（`/dev/net/tun`、`/dev/uinput`，GPU 直通时再加 `/dev/dri`）以及 binderfs 动态设备规则；zygote/system_server 启动所需的能力继承集已实测校准，缺少任一项都会导致 system_server 反复退出。危险系统调用继续由自定义 seccomp denylist 拦截。因此「无 root」档仍是在此基础上**关闭用户可达的 root 入口**（无 su、`adb root` 被拒、ADB 只绑本机）；应用本体在所有档位都不申请宿主 root。向导里已明确提示：不接受可以取消安装。
 - 本应用**不申请宿主 root**：应用本体 `run-as=package`，宿主侧不存在以 root 常驻的本应用进程；安装、升级、卸载过程也不会创建任何以 root 身份运行的临时容器（删除数据在应用自带的 redroid 容器内完成、由包用户收尾；显卡节点的放权也在应用自己的容器内进行，不改宿主设备权限、不额外起容器）。容器内的 root 只在该容器命名空间内生效，与宿主机 root 是两回事。
 - 选择后可在容器内核对：`docker exec yunxia-redroid grep Seccomp /proc/1/status`——「仅必要权限」为 `Seccomp: 2`，「全部权限」为 `Seccomp: 0`。
 
@@ -965,12 +966,12 @@ AOSP 系统服务这一行属**容器命名空间内**的进程，不是宿主�
 
 本应用已通过飞牛官方 7 条自查（基本信息、权限声明、网络端口、数据存储、启动停止、卸载清理、兼容性），以下为审核关注要点的详细说明：
 
-### 1. 特权容器（privileged）
+### 1. 容器权限（非特权 + 最小能力集）
 
-- **现状**：仅 `yunxia-redroid`（redroid AOSP 主容器）使用 `privileged: true`；fncast 是宿主侧普通进程，以包用户非特权运行，没有独立的画面服务容器
-- **必要性**：redroid 上游（remote-android/redroid-doc）官方部署方式即要求 `--privileged`，AOSP 依赖内核 binder 通信，容器需要挂载/访问 binder 设备并创建设备节点
-- **非特权方案已实测不可行**：非特权 + device_cgroup_rule + 挂载 binderfs + cap-add=ALL + seccomp=unconfined，容器以 ExitCode 0 静默退出、无法开机（redroid-doc issue #591 至今为开放议题）
-- **影响面控制**：特权仅作用于容器内部（容器内 root = AOSP 系统自身初始化所需），不等于宿主 root；应用本体以 `docker-yunxia` 用户运行，不申请宿主 root
+- **现状**：4.1.5 起 `yunxia-redroid` 已移除 `privileged: true`，改为非特权容器：显式 `cap_add` 17 项 AOSP 必需能力，直通 `/dev/net/tun`、`/dev/uinput`（GPU 直通时再加 `/dev/dri/*`），容器内自建 binderfs，并通过 `device_cgroup_rules` 仅放行 binder 主设备号；`apparmor=unconfined`、`systempaths=unconfined`、`label=disable` 与自定义 seccomp 继续约束容器。fncast 仍是宿主侧普通进程，以包用户运行
+- **必要性/最小化**：AOSP 的 zygote/system_server 启动时会校验能力继承集（缺项会直接退出），因此保留的 `cap_add` 均为实测必需；同时 seccomp denylist 拦截加载内核模块、kexec、reboot、swap、修改系统时间等高危调用，且不再把宿主 `/dev/binder` 或其他宿主设备节点直通进容器
+- **实测结果**：fnOS x86 上以相同 compose 配置验证 `Privileged=false`（不再使用特权模式），容器可正常开机、进入桌面、打开系统设置并用 `screenrecord` 采集画面；ARM 实体机尚未验证，按同一配置自适应 binderfs 主设备号
+- **影响面控制**：容器内 root 仅用于 AOSP 系统自身初始化，不等于宿主 root；应用本体以 `docker-yunxia` 用户运行，不申请宿主 root
 
 ### 2. 应用本体非 root 运行
 
@@ -1026,10 +1027,10 @@ AOSP 系统服务这一行属**容器命名空间内**的进程，不是宿主�
 ### 9. SELinux、容器内 root 与 seccomp 加固说明
 
 - **SELinux 状态**：容器内 `getenforce` 返回 `Disabled`。原因是飞牛默认内核**未加载 SELinux LSM**（实测 `/sys/kernel/security/lsm` = `capability,landlock,lockdown,yama,bpf,apparmor,ima,evm`，宿主 LSM 体系是 AppArmor），容器内也看不到 `/sys/fs/selinux`。因此 SELinux 在本应用层面**无法启用**（不是"没补"，是内核未提供该模块）；强行用 redroid 启动参数指定 enforcing 会拦截容器内系统服务、导致容器无法启动（实测已回退）
-- **容器内 root 的实际边界（如实说明）**：AOSP 主容器 `yunxia-redroid` 因 redroid 上游要求必须 `privileged`（非特权方案实测无法进入启动流程，见 [redroid-doc #591](https://github.com/remote-android/redroid-doc/issues/591)）。因此容器内 root **不等于**普通非特权容器的 root：Docker 在 privileged 下会解除默认 seccomp/AppArmor 约束，且 `cap_drop`、device 规则都**不再生效**（实测 CapEff 仍为全量 `0x1ffffffffff`）。本应用的收敛做法是：①直通设备裁剪到 `/dev/dri`、`/dev/binder`、`/dev/net/tun` 三个必需项；②用自定义 seccomp 把最危险的系统调用挡回 `EPERM`（见下条）
+- **容器内 root 的实际边界（如实说明）**：4.1.5 起 `yunxia-redroid` 不再使用 `privileged`，容器仅获得显式声明的 `cap_add` 能力集与必要设备/规则；宿主 `/dev/binder`、磁盘、`/dev/mem` 等设备节点未直通。`apparmor=unconfined` 与 `systempaths=unconfined` 是无特权模式下容器内挂载 binderfs/sysfs 所必需的约束放松，范围仍远小于特权模式；自定义 seccomp 继续把最危险的系统调用挡回 `EPERM`（见下条）
 - **seccomp 加固**：`docker-compose.yaml` 的 redroid 服务挂 `security_opt: seccomp=<应用目录>/docker/yunxia-redroid-seccomp.json`（默认放行 + 拒绝下列调用：`init_module`/`finit_module`/`delete_module` 内核模块加载、`kexec_load`/`kexec_file_load` 换内核、`reboot` 重启整机、`swapon`/`swapoff`、`acct`、`iopl`/`ioperm`、`settimeofday`/`clock_settime` 改系统时间）。这些调用在容器内原本可直接作用于整台 NAS（例如容器内重启会重启 NAS、改时间会影响 NAS 上其它服务），现一律被拒。实测：容器内 `Seccomp: 2`、`insmod` 返回 Operation not permitted；AOSP 正常开机、投屏/音频（Codec2 Opus）/ADB/APK 安装/容器停止与重建全部正常
 - **缩小攻击面的既有措施**：ADB 5556 默认仅绑定 `127.0.0.1`（需在面板手动开放；镜像为 userdebug 构建，即"连上 5556 即容器 root"，用完建议关闭）；容器内 `su` 在六个常见路径（`/system/bin`、`/system/xbin`、`/sbin` 等）均不存在（比收紧权限位更彻底，容器重建后仍保持）；容器内不预置 Magisk；应用本体以 `docker-yunxia` 用户（run-as=package）运行，无任何宿主 root 常驻进程
-- **剩余风险（不粉饰）**：若容器内 root 被取得（例如自行开放 ADB 后从外部连入，或安装了带提权漏洞的来路不明 APK），其能力**不止于容器内部**——privileged 容器的 `/dev` 中包含宿主设备节点（磁盘、`/dev/mem` 等），这是上游 redroid 强制 privileged 带来的固有属性，Docker 层面无法在保留 privileged 的前提下收窄（`cap_drop` 无效，已实测）。seccomp 过滤封掉了其中最直接的逃逸/破坏路径，但无法消除该固有属性。因此请：不要把本应用端口直接暴露到公网；ADB 只在局域网按需开放、用完即关；只安装可信来源的 APK
+- **剩余风险（不粉饰）**：容器仍为运行 AOSP 获得了部分较高权限能力（如用于挂载和系统服务的 `CAP_SYS_ADMIN` 等）以及 `apparmor/systempaths=unconfined`，若容器内 root 被取得（例如自行开放 ADB 后从外部连入，或安装了带提权漏洞的来路不明 APK），攻击面仍大于完全不含 AOSP 的普通容器；但已不再拥有特权模式的全量能力与全量宿主设备。因此请：不要把本应用端口直接暴露到公网；ADB 只在局域网按需开放、用完即关；只安装可信来源的 APK
 - **自查命令**（容器运行中，可自行核对）：
   ```bash
   docker exec yunxia-redroid sh -c 'grep ^Seccomp /proc/1/status'   # 期望 Seccomp: 2
@@ -1454,13 +1455,13 @@ bash /var/apps/yunxia/scripts/boot_guard.sh status
 
 | 诊断结论 / 关键词 | 原因 | 修复方法 |
 |------------------|------|---------|
-| `privileged=false` | 容器丢了特权（AOSP 无法初始化） | 应用中心「停用 → 启用」重建容器；仍不行请反馈 |
+| `privileged=true` 残留，或缺少 `cap_add` / 能力集不完整 | 旧 compose 未归一化，或能力集被裁剪（AOSP 的 zygote/system_server 会退出） | 应用中心「停用 → 启用」让 `runtime_profile.sh` 归一化 compose 并重建容器；仍不行请重新升级 4.1.5 后反馈 |
 | logcat 里有 `binder` 报错、`container_binder` 为空 | 内核 binder 不可用 | 应用中心安装并启用依赖应用 `binder_linux`，再 `docker restart yunxia-redroid` |
 | `logcat_gpu_drm_hits` 很大 / `EGLConfig` / `Failed to open /dev/dri` | GPU 直通在容器内失败 | 守护会自动回退软件渲染并重建；也可执行下方 GPU 修复命令 |
 | `out of memory`、`lowmemory` | 内存不足 | 关闭其他应用，至少保留 2GB 可用内存 |
 | `zygote` 反复重启 | 系统服务崩溃 | 删除数据卷重新初始化（会清空 redroid 数据）：`docker compose -p yunxia down && docker volume rm yunxia-data && docker compose -p yunxia up -d` |
 
-> 反馈启动问题时请直接附上 `boot_diag.status` 的内容（它已包含容器状态、privileged/设备、binder、GPU 命中数与 logcat 关键行），无需再手工收集。
+> 反馈启动问题时请直接附上 `boot_diag.status` 的内容（它已包含容器状态、Privileged/能力集/设备、binder、GPU 命中数与 logcat 关键行），无需再手工收集。
 
 **3. GPU 修复命令（画面异常或 SurfaceFlinger 崩溃时用，按顺序执行）：**
 
@@ -1597,7 +1598,7 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 - **BusyBox su 会重置环境变量**：非 root 改造时不能用 su -c 内部 export 传递环境变量，应直接在 docker-compose environment 中设置
 - **禁用蓝牙要用 pm disable 而非 svc disable**：svc disable 会被系统自动重启，pm disable 才能禁用
 - **fnOS Docker 无宿主回环能力**：bridge 容器无法访问宿主局域网 IP，ADB 端口需要用 socat 转发
-- **redroid AOSP 主容器必须 privileged**：上游官方要求，非特权方案实测无法开机，但仅作用于容器内部，应用本体不申请宿主 root
+- **redroid AOSP 主容器已不再使用 privileged（4.1.5 起）**：非特权方案必须保留完整的最小能力集、自建 binderfs、按主设备号放行 binderfs 动态设备并附加 `apparmor/systempaths=unconfined`；不能简单删掉 privileged 了事，否则 zygote/system_server 会因 capset 或 binder 打不开而反复退出。应用本体不申请宿主 root
 - **升级脚本必须健壮**：飞牛升级流程先执行旧版本 uninstall_init，任何命令失败或 stdout 输出都会导致「执行脚本出错且原因未知」，必须 set +e + 输出重定向 + 所有命令 || true
 - **CRLF 行尾会导致 Linux 脚本报错**：所有 shell/Python 脚本必须使用 LF 行尾，否则会出现 `$'\r': command not found`
 - **应用本体降权需注意进程间通信**：gateway.py 降权后 `is_mine(pid)` 只能检查当前用户进程，音频守护也必须降权到同一用户，否则会被反复拉起
@@ -1605,7 +1606,7 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 - **redroid 容器不能 ro.secure=1/adb.secure=1**：会阻断 fncast 的 adb 连接与 scrcpy 通道，设备会一直不在线；保持默认 ro.secure=0 是 redroid 容器的标准配置
 - **FPK 顶层 `scripts/` 目录飞牛不会部署**：实测该机器上 30+ 个应用的安装目录结构都是 `cmd/ config/ etc→ home→ ICON* LICENSE manifest meta→ target→ tmp→ var→ wizard/`，没有 `scripts/`。历史上我们放在 FPK 顶层 `scripts/` 的 Go 版统一守护与 supervisor **从未落地过**（cmd/main 每次启动只记一句「未找到脚本」），已把这些二进制移出包并清理启动入口；要发布可执行文件必须放进 `app/`（会随 `app.tgz` 落到 `${TRIM_APPDEST}/`）
 - **OPUS 编码器靠 Codec2 启用**：redroid 镜像内 opus 库（/system/lib64/libcodec2_soft_opusenc.so）与 swcodec 的 c2.android.opus.encoder 均存在，但默认未启用 Codec2 软件编解码器；通过 setprop debug.stagefright.ccodec=1 + c2software=1 并重启 media 服务启用（无需再注入 OMX 别名，旧的 media_codecs_google_audio.xml 方案已弃用）
-- **privileged 下 cap_drop 无效，seccomp 才是可用的收敛手段**：实测 `privileged: true` + `cap_drop` 时容器内 CapEff 仍是全量 `0x1ffffffffff`（Docker 记录 CapDrop 但不生效），因此无法用减能力的方式给 privileged 容器收窄权限；但 `security_opt: seccomp=<profile>` 在 privileged 下**会生效**（容器内 `Seccomp: 2`），即用此方式屏蔽内核模块加载/kexec/reboot/swap/改时间等调用
+- **4.1.5 非特权收敛经验**：先在 fnOS x86 实测确认，直接删 `privileged` 会失败：①zygote 的 `capset(inh=...)` 需要完整能力集，否则 system_server SIGABRT 循环；②直通宿主 `/dev/binder` 会让容器内 `/dev/binder` 停留在宿主节点，改为容器自行挂载 binderfs；③需按宿主 `/proc/devices` 的 binder 主设备号写 `device_cgroup_rules`（如 `c 243:* rwm`）；④`apparmor=unconfined` 与 `systempaths=unconfined` 为无特权挂载 binderfs 所必需。seccomp denylist 仍保持生效（容器内 `Seccomp: 2`），继续拒绝模块加载/kexec/reboot/swap/改时间等调用。旧的「privileged 下 cap_drop 无效」结论只适用于特权模式，4.1.5 已不再依赖该模式
 - **no-new-privileges 本应用未启用**：实测该选项会破坏 redroid 容器内进程权限（音视频编码异常），故未启用；提权防护改由“ADB 仅绑 127.0.0.1 + 收紧容器内 userdebug su + fncast 以包用户非特权运行 + redroid 容器自定义 seccomp 过滤”实现
 - **keystore 修复必须容忍文件不存在**：`/data/misc/keystore/persistent.sqlite` 是 keystore2（AOSP 11+）的库；若按「属主不对=损坏」判，没有该文件的更早系统会被判损坏 → 每 60 秒删库重启容器 → 无限重启循环。现改为「文件不存在=不适用，跳过」
 - **网关资源改写正则要容忍子目录**：上游前端资源从 `/assets/<name>.js` 换成 `/assets/js/chunk-*.js` 时，扁平正则会让 `?v=` 缓存戳失效（旧 chunk 被缓存）；现字符类含 `/`，是严格超集
@@ -1625,7 +1626,7 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 2. **外网访问**：默认投屏通道为 WebSocket（TCP），可经飞牛反向代理直接使用；WebRTC 的 UDP 媒体无法直接穿过只透传 TCP 的反向代理，需要 TURN 中继（内置可配置 TURN，默认对外端口 3478、中继段 50000-50029；也可自备）；也可在「更多操作 → 投屏通道」切换 WebSocket / WebRTC / WebTransport
 3. **飞牛 APP**：建议用手机浏览器直接打开，兼容性更好
 4. **ARM 应用兼容性**：含反模拟器检测或复杂 JIT 的 ARM64 应用可能闪退（属翻译层能力边界）
-5. **redroid 特权模式**：AOSP 主容器需要 privileged（redroid 上游官方要求，非特权方案实测无法开机），但仅作用于容器内部，应用本体不申请宿主 root
+5. **redroid 非特权运行边界**：4.1.5 起 AOSP 主容器不再使用 `privileged`，改为显式最小能力集 + 自建 binderfs + 自定义 seccomp；若宿主内核缺少 binderfs 或过旧而不支持所需 cgroup/namespace 能力，容器可能无法启动，请先确认系统版本并反馈日志
 6. **投屏授权**：投屏服务为 fncast，无第三方授权、无设备数量限制、无激活码
 8. **局域网直连在 OVS 宿主上会被跳过**：宿主开启 OVS（虚拟机网络）时，向导里选了「开启局域网直连」也会被自动跳过，容器保持 NAT，只保留外网／端口映射通道；目前只在安装日志留一行记录，面板不会提示。详见「局域网直连与 OVS 说明」
 9. **AOSP 11 可能无画面**：11 镜像的 `media_codecs.xml` 只有 `OMX.redroid.h264.encoder`，没有 H.264 软编库；硬编实例创建失败时没有任何可用编码器，投屏会一直无首帧。应用会明确判定「无可用编码器」并写入 `var/encoder.status`，但不会凭空造出编码器——建议改用 AOSP 12／13／14／15，或在硬编可用的机器上使用
@@ -1693,7 +1694,7 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 
 1. 本项目是非官方第三方应用，与飞牛、redroid、Google、Intel、Genymobile、Pion、FFmpeg及其他上游组织不存在隶属、授权、合作或背书关系，除非另有书面说明。
 2. 软件按“现状”（AS IS）提供。在法律允许的最大范围内，发布者不对适销性、特定用途适用性、不中断运行、无错误或不侵权作保证；但本声明不排除法律不得排除的责任。
-3. 用户应在安装、升级、卸载、修改镜像、启用硬件加速、开放 ADB/投屏端口及安装第三方应用前自行备份重要数据，并评估容器共享宿主内核、特权模式和公网暴露风险。
+3. 用户应在安装、升级、卸载、修改镜像、启用硬件加速、开放 ADB/投屏端口及安装第三方应用前自行备份重要数据，并评估容器共享宿主内核、容器权限配置和公网暴露风险。
 4. 本应用默认不安装 GMS；用户主动安装 GMS、Houdini、第三方 APK、插件或镜像后产生的账号、隐私、兼容、授权与地区合规问题，由相应使用者依据权利人条款处理。
 5. 第三方项目的功能、安全、维护状态和许可证可能变化。发行前应以实际发布版本的上游许可证、NOTICE、源码和构建配置为准；本说明发现遗漏或错误后将及时更正。
 6. 本应用本体不以出售许可证、设备数量授权或激活码方式收费。赞赏属于自愿支持，不改变第三方许可证，也不产生专有组件授权。
