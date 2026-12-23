@@ -12,12 +12,13 @@ Based on an redroid container (redroid) + host-side fncast casting service, adap
 
 > **Rename notice**: On December 12, 2026, **Android Emulator (China Edition)** was renamed to **YunXia**; on December 20, 2026, the repository was renamed to **fnos-yunxia**. You are in the right place — the app itself has not changed, only its name. Please remember the new name **YunXia** and the new repository name **fnos-yunxia**.
 
-### Recent Updates (v4.1.5, 4 items)
+### Recent Updates (v4.1.5, 5 items)
 
 1. Fixed white/black screen flicker and stuck startup pages caused by repeatedly bouncing back to the login page inside the fnOS desktop or embedded windows: when cookies cannot be stored, YunXia now enters with a one-time token and rate-limits automatic redirects.
 2. Improved casting touch compatibility: an independent transparent touch layer plus a touch-event fallback for older WebViews; control requests now carry the login token, fixing “video plays but taps do nothing” and “rotate 90° does nothing” on LAN or embedded pages.
 3. Rotation now only turns the Android screen to the user-selected direction, without forcing full screen or locking landscape; full screen remains a manual tap. Rotation failures are reported instead of showing a false success.
 4. Installation statistics: users upgrading from older versions also report anonymously once; from 4.1.5 on, version changes are reported so the admin dashboard can show current-version distribution and recent version updates. One NAS still counts as one user, and the client UI is unchanged.
+5. Container privilege remediation: removed `privileged` mode from the redroid container; it now declares only the capabilities and devices AOSP actually needs, while the custom seccomp filter still blocks high-risk syscalls. Casting, control, file and port behaviour is unchanged.
 
 > **Where decoding happens and what affects smoothness**: casting video is **not decoded on the NAS**; it is decoded in the browser or app on the device you are using to access YunXia, using **that client device's GPU (hardware decoding) capability**. NAS load and client load are separate: the NAS renders AOSP, captures and encodes the screen, while the client receives and decodes it. Actual smoothness depends on the client device's GPU/CPU, the browser or app decoder, network bandwidth and latency between client and NAS, and the NAS capture/encoding capability. It cannot be judged from the NAS specs alone, and smooth playback on every device is not guaranteed.
 
@@ -807,7 +808,7 @@ docker exec -u 0 yunxia-redroid setprop persist.sys.serialconsole 0
 │  │ AOSP 11-16       │  │  HTTP  :18445   │  │
 │  │  ADB :5555       │  │  HTTPS :18446   │  │
 │  │  bridge network  │  │  UDP   :18446   │  │
-│  │  privileged      │  │  (WebTransport) │  │
+│  │  non-privileged  │  │  (WebTransport) │  │
 │  │                  │  │  non-root user  │  │
 │  └──────────────────┘  └─────────────────┘  │
 │            │                    ▲           │
@@ -832,7 +833,7 @@ YunXia goes through **3 core translation/conversion layers** from hardware to br
 
 - Not a full VM, but **process-level container isolation**. AOSP userspace runs directly on the host Linux kernel
 - Shares the same kernel with the host, **does not translate CPU instructions**, near-native performance
-- Provides filesystem, network, and process isolation; the redroid container runs in `privileged` mode (required by upstream redroid for binder device access)
+- Provides filesystem, network, and process isolation; the redroid container does **not** use `privileged`: it declares only the minimal capabilities AOSP needs (`cap_add`), the required devices and a custom seccomp filter, while binderfs is mounted inside the container
 
 ### Layer 2: GPU Rendering Translation Layer
 
@@ -922,7 +923,7 @@ The last row lists processes **inside the container namespace**, not on the host
 | App | `run-as` | Containers | In-container root processes |
 |---|---|---|---|
 | OpenCode 1.19.x, published | `package` | none (CLI + unix socket) | 0 |
-| This app | `package` | `yunxia-redroid` (privileged, required by redroid) | AOSP system services (init/netd/vold/installd/ueventd/storaged/zygote), unavoidable when running AOSP |
+| This app | `package` | `yunxia-redroid` (non-privileged, explicit minimal capabilities + seccomp) | AOSP system services (init/netd/vold/installd/ueventd/storaged/zygote), unavoidable when running AOSP |
 
 The difference is product shape: OpenCode does not run an AOSP userspace, so it has no AOSP system processes. This app does, and `init`/`netd`/`vold` must start as root. The app itself and all of its helper processes (gateway, supervisors, fncast, dexopt scheduling) are non-root on the host.
 
@@ -939,7 +940,7 @@ The install wizard's "Privilege Level" step lets the user pick a runtime level. 
 | **Full** | Lifts the above filter (`seccomp=unconfined`); those high-risk operations become available inside the container | Debugging on a NAS you own, when you know the consequences |
 
 - The choice is stored in `/vol1/@appdata/yunxia/profile-level` and honoured on upgrade and every start — it is not reset by reboots. To change it, reinstall and pick again.
-- **All three levels run the redroid container in Docker privileged mode** — a hard requirement of redroid: in an unprivileged container `/sys` is read-only and `system_server`, `installd`, `netd` crash immediately, so AOSP never boots (measured; even with all capabilities and all devices granted). "No root" therefore means **closing every user-reachable root entry** (no `su`, `adb root` refused, ADB bound to localhost only), not dropping privileged mode. The app itself never requests host root at any level. The wizard states this explicitly and tells users to abort if they don't accept it.
+- **None of the three levels runs the redroid container in Docker privileged mode**: since 4.1.5 it declares only the 17 capabilities AOSP actually needs (`cap_add`), the required devices (`/dev/net/tun`, `/dev/uinput`, plus `/dev/dri/*` when GPU passthrough is enabled) and a binderfs device rule; the capability inheritance set required by zygote/system_server was calibrated by testing, and removing any entry makes system_server exit repeatedly. High-risk syscalls remain blocked by the custom seccomp denylist. "No root" therefore still means **closing every user-reachable root entry** (no `su`, `adb root` refused, ADB bound to localhost only) on top of that; the app itself never requests host root at any level. The wizard states this explicitly and tells users to abort if they don't accept it.
 - This app **does not request host root**: it runs as `run-as=package`, and no host-side process of this app runs as root; install, upgrade and uninstall never create any temporary root container (data removal happens inside the app's own redroid container and is finished by the package user; GPU device-node permissions are relaxed inside that same container, without touching host device permissions and without any extra container). Root inside the container lives only in that container's namespace and is unrelated to host root.
 - Verify afterwards: `docker exec yunxia-redroid grep Seccomp /proc/1/status` — `Seccomp: 2` for "Required only", `Seccomp: 0` for "Full".
 
@@ -949,12 +950,12 @@ The install wizard's "Privilege Level" step lets the user pick a runtime level. 
 
 This app has passed fnOS official 7-point self-check (basic info, permission declaration, network ports, data storage, start/stop, uninstall cleanup, compatibility). Below are detailed explanations of audit focus points:
 
-### 1. Privileged Container
+### 1. Container Permissions (No privileged Mode)
 
-- **Status**: Only `yunxia-redroid` (redroid AOSP main container) uses `privileged: true`; fncast runs as a host process under the package user with no privileges and there is no separate screen-service container
-- **Necessity**: redroid upstream (remote-android/redroid-doc) official deployment requires `--privileged`, AOSP depends on kernel binder communication, container needs to mount/access binder device and create device nodes
-- **Non-privileged alternative tested infeasible**: Non-privileged + device_cgroup_rule + mount binderfs + cap-add=ALL + seccomp=unconfined, container exits with ExitCode 0 silently, can't boot (redroid-doc issue #591 still open)
-- **Impact control**: Privilege only applies inside container (container root = AOSP system initialization needs), not equal to host root; app itself runs as `docker-yunxia` user, doesn't request host root
+- **Status**: since 4.1.5, `yunxia-redroid` no longer uses `privileged: true`; it runs as a non-privileged container with the 17 capabilities AOSP actually needs in `cap_add`, the required devices (`/dev/net/tun`, `/dev/uinput`, plus `/dev/dri/*` for GPU passthrough), binderfs mounted inside the container, and `device_cgroup_rules` allowing only the binder major device; `apparmor=unconfined`, `systempaths=unconfined`, `label=disable` and the custom seccomp filter still constrain it. fncast remains an ordinary host process under the package user
+- **Necessity/minimisation**: AOSP's zygote/system_server validates its capability inheritance set at startup (a missing entry aborts it), so every retained `cap_add` entry was required in testing; meanwhile the seccomp denylist blocks module loading, kexec, reboot, swap and clock changes, and the host `/dev/binder` or other host device nodes are no longer passed into the container
+- **Verified**: on fnOS x86 the same compose configuration runs with `Privileged=false` (no privileged mode), boots AOSP, reaches the launcher, opens Settings and records video with `screenrecord`; ARM hardware has not been tested yet, and the binderfs major device number is resolved automatically from `/proc/devices`
+- **Impact control**: in-container root is only for AOSP system initialisation, not host root; the app runs as `docker-yunxia` and never requests host root
 
 ### 2. Non-root App Process
 
@@ -1014,10 +1015,10 @@ This app has passed fnOS official 7-point self-check (basic info, permission dec
 ### 9. SELinux, In-Container Root and seccomp Hardening
 
 - **SELinux status**: `getenforce` inside the container returns `Disabled` because the fnOS kernel **does not load the SELinux LSM** (verified: `/sys/kernel/security/lsm` = `capability,landlock,lockdown,yama,bpf,apparmor,ima,evm` — the host uses AppArmor), and `/sys/fs/selinux` is absent inside the container. SELinux therefore **cannot** be enabled by this application (the kernel does not provide the module — it was not "left unpatched"); forcing it via redroid boot parameters blocks in-container system services and prevents the container from booting (tested, reverted)
-- **The real boundary of in-container root (stated plainly)**: the AOSP main container `yunxia-redroid` must run `privileged` because of the upstream redroid requirement (non-privileged variants never reach the boot stage — see [redroid-doc #591](https://github.com/remote-android/redroid-doc/issues/591)). Because of that, in-container root is **not** the same as root in an ordinary unprivileged container: Docker lifts the default seccomp/AppArmor constraints under `privileged`, and `cap_drop` / device rules **no longer take effect** (verified: CapEff stays at the full `0x1ffffffffff`). What this application does to narrow it down: ① the passed-through devices are trimmed to the three required ones (`/dev/dri`, `/dev/binder`, `/dev/net/tun`); ② a custom seccomp filter rejects the most dangerous syscalls with `EPERM` (next bullet)
+- **The real boundary of in-container root (stated plainly)**: since 4.1.5 `yunxia-redroid` no longer uses `privileged`; the container receives only the explicitly declared `cap_add` set and required devices/rules. Host `/dev/binder`, disks, `/dev/mem` and similar nodes are not passed through. `apparmor=unconfined` and `systempaths=unconfined` are required so the container can mount binderfs/sysfs without privileged mode, which remains far narrower than privileged; the custom seccomp filter still rejects the most dangerous syscalls with `EPERM` (next bullet)
 - **seccomp hardening**: the redroid service in `docker-compose.yaml` uses `security_opt: seccomp=<app-dir>/docker/yunxia-redroid-seccomp.json` (default-allow + deny `init_module`/`finit_module`/`delete_module`, `kexec_load`/`kexec_file_load`, `reboot`, `swapon`/`swapoff`, `acct`, `iopl`/`ioperm`, `settimeofday`/`clock_settime`). Inside a container these calls would otherwise act on the whole NAS (e.g. `reboot` would reboot the NAS, changing the clock would affect other services on it). Verified: `Seccomp: 2` inside the container, `insmod` returns Operation not permitted, while boot, casting/audio (Codec2 Opus), ADB, APK installs and container stop/rebuild all still work
 - **Existing attack-surface reductions**: ADB 5556 binds to `127.0.0.1` only by default (opt-in from the panel; the image is a userdebug build, i.e. whoever reaches 5556 gets in-container root — close it when done); `su` does not exist at any of the six common paths (`/system/bin`, `/system/xbin`, `/sbin`, …) — stronger than permission tightening, and it stays that way after container rebuilds; no Magisk is bundled; the app itself runs as the `docker-yunxia` user (run-as=package) with no host root resident processes
-- **Residual risk (not glossed over)**: if in-container root is obtained (e.g. from outside via self-opened ADB, or by installing an untrusted APK carrying a privilege-escalation exploit), its reach is **not limited to the container** — a privileged container's `/dev` contains host device nodes (disks, `/dev/mem`, …). That is an inherent property of the upstream-required `privileged` flag, and Docker cannot narrow it while keeping privileged (`cap_drop` is ignored — verified). The seccomp filter closes the most direct escape/damage paths, but it cannot remove that inherent property. Therefore: do not expose this app's ports directly to the internet; open ADB on the LAN only when needed and close it afterwards; install only APKs from trusted sources
+- **Residual risk (not glossed over)**: the container still receives some elevated capabilities (such as `CAP_SYS_ADMIN` needed for mounting and system services) and `apparmor/systempaths=unconfined` to run AOSP. If in-container root is obtained (e.g. via self-opened ADB or an untrusted APK with a privilege-escalation exploit), the attack surface is still larger than an ordinary container without AOSP — but it no longer has privileged mode's full capability set or all host devices. Therefore: do not expose this app's ports directly to the internet; open ADB on the LAN only when needed and close it afterwards; install only APKs from trusted sources
 - **Self-check commands** (with the container running):
   ```bash
   docker exec yunxia-redroid sh -c 'grep ^Seccomp /proc/1/status'   # expect Seccomp: 2
@@ -1025,7 +1026,7 @@ This app has passed fnOS official 7-point self-check (basic info, permission dec
   ss -tln | grep 5556                                                    # expect 127.0.0.1
   cat /vol1/@appdata/yunxia/runtime_guard.status                    # runtime-level re-check state (written by runtime_guard.sh in No-root mode)
   ```
-- **Relationship with fnOS audit**: fnOS security audit focuses on whether the application runs as host root or breaks container isolation to affect the host. The in-container root is a necessary condition for AOSP system operation (upstream redroid technical requirement), and the application itself does not request host root; the mitigation measures and residual risk are stated above and can all be reproduced and verified on the device
+- **Relationship with fnOS audit**: fnOS security audit focuses on whether the application runs as host root or breaks container isolation to affect the host. Since 4.1.5 the redroid container no longer uses `privileged`; it declares only the capabilities and devices AOSP needs, and the application itself does not request host root. The mitigation measures and residual risk are stated above and can all be reproduced and verified on the device
 
 ---
 
@@ -1457,13 +1458,13 @@ bash /var/apps/yunxia/scripts/boot_guard.sh status
 
 | Diagnosis / keyword | Cause | Fix |
 |--------------------|-------|-----|
-| `privileged=false` | container lost privileges (AOSP cannot initialize) | App Center "Disable → Enable" to recreate the container; if it persists, report it |
+| `privileged=true` remains, or `cap_add` / capabilities missing | old compose not normalised, or capability set trimmed (AOSP zygote/system_server exits) | App Center "Disable → Enable" so `runtime_profile.sh` normalises the compose and recreates the container; otherwise reinstall 4.1.5 and report it |
 | logcat shows `binder` errors, `container_binder` empty | kernel binder unavailable | Install and enable the `binder_linux` dependency app from App Center, then `docker restart yunxia-redroid` |
 | `logcat_gpu_drm_hits` high / `EGLConfig` / `Failed to open /dev/dri` | GPU passthrough fails inside the container | The guard falls back to software rendering automatically; you may also run the GPU fix commands below |
 | `out of memory`, `lowmemory` | Insufficient RAM | Close other apps, keep at least 2GB free |
 | `zygote` restarting | System service crash | Reinitialize data volume (wipes redroid data): `docker compose -p yunxia down && docker volume rm yunxia-data && docker compose -p yunxia up -d` |
 
-> When reporting a boot problem, simply attach the contents of `boot_diag.status` — it already includes container state, privileged/devices, binder, GPU hit counts and the key logcat lines.
+> When reporting a boot problem, simply attach the contents of `boot_diag.status` — it already includes container state, Privileged/capabilities/devices, binder, GPU hit counts and the key logcat lines.
 
 **3. GPU fix (for graphical glitches or SurfaceFlinger crashes, run in order):**
 
@@ -1576,7 +1577,7 @@ Key technical conclusions verified during development, for secondary development
 - **BusyBox su resets environment variables**: Non-root transformation can't use su -c internal export to pass env vars, should set directly in docker-compose environment
 - **Disable Bluetooth with pm disable not svc disable**: svc disable gets auto-restarted by system, pm disable can completely disable
 - **fnOS Docker no host hairpin capability**: Bridge containers can't access host LAN IP, ADB port needs socat forwarding
-- **redroid AOSP main container must be privileged**: Upstream official requirement, non-privileged tested can't boot, but only applies inside container, app itself doesn't request host root
+- **The redroid AOSP main container no longer uses privileged (since 4.1.5)**: a non-privileged setup must keep the complete minimal capability set, mount binderfs inside the container, allow the dynamic binderfs device by major number and add `apparmor/systempaths=unconfined`; simply deleting privileged breaks boot because zygote/system_server exits on capset or binder-open failures. The app itself does not request host root
 - **Upgrade scripts must be robust**: fnOS upgrade process first executes old version uninstall_init, any command failure or stdout output causes "script execution error with unknown reason", must set +e + output redirect + all commands || true
 - **CRLF line endings cause Linux script errors**: All shell/Python scripts must use LF line endings, otherwise `$'\r': command not found`
 - **App process downgrade needs attention to IPC**: After gateway.py downgrade, `is_mine(pid)` can only check current user processes, audio watchdog must also downgrade to same user, otherwise gets repeatedly started
@@ -1585,7 +1586,7 @@ Key technical conclusions verified during development, for secondary development
 - **redroid container cannot use ro.secure=1/adb.secure=1**: it blocks fncast's ADB connection and scrcpy channel, so the device stays offline; keeping default ro.secure=0 is the standard redroid container configuration
 - **A top-level `scripts/` directory in the FPK is never deployed by fnOS**: on the test machine, 30+ installed apps all have the layout `cmd/ config/ etc→ home→ ICON* LICENSE manifest meta→ target→ tmp→ var→ wizard/` — there is no `scripts/`. The Go supervisor/unified daemon we had shipped under the FPK top-level `scripts/` had therefore **never been installed anywhere** (cmd/main logged "script not found" on every start); those binaries were removed from the package and the dead start-up calls were cleaned up. Executables must live under `app/` so they land in `${TRIM_APPDEST}/` via `app.tgz`
 - **OPUS encoder is enabled via Codec2**: the redroid image already has the opus library (/system/lib64/libcodec2_soft_opusenc.so) and the swcodec c2.android.opus.encoder entry, but the Codec2 software codec is disabled by default; it is enabled via setprop debug.stagefright.ccodec=1 + c2software=1 and a media service restart (no OMX alias injection needed; the old media_codecs_google_audio.xml approach is deprecated)
-- **`cap_drop` is ignored under privileged; seccomp still applies**: with `privileged: true` plus `cap_drop`, CapEff inside the container remains the full `0x1ffffffffff` (Docker records the CapDrop entry but does not apply it), so capabilities cannot be used to narrow a privileged container; however `security_opt: seccomp=<profile>` **is** applied under privileged (`Seccomp: 2` inside the container), which is what this app uses to deny module loading / kexec / reboot / swap / clock changes
+- **Non-privileged hardening lessons (4.1.5)**: verified on fnOS x86 that simply dropping `privileged` fails: ① zygote's `capset(inh=...)` needs the complete capability set, otherwise system_server loops on SIGABRT; ② passing host `/dev/binder` leaves `/dev/binder` as the host node, so the container must mount binderfs itself; ③ `device_cgroup_rules` must allow the host binder major device from `/proc/devices` (e.g. `c 243:* rwm`); ④ `apparmor=unconfined` and `systempaths=unconfined` are needed to mount binderfs without privileged mode. The seccomp denylist remains active (`Seccomp: 2` inside the container), still denying module loading / kexec / reboot / swap / clock changes. The old "`cap_drop` is ignored under privileged" finding only applied to privileged mode, which 4.1.5 no longer uses
 - **no-new-privileges is NOT enabled in this app**: testing showed it breaks in-container process permissions (audio/video encoding) for redroid, so it is not used; escalation protection is instead provided by binding ADB to 127.0.0.1 only, disabling the userdebug `su`, running fncast as the unprivileged package user, and attaching a custom seccomp filter to the redroid container.
 - **The keystore fix must tolerate a missing file**: `/data/misc/keystore/persistent.sqlite` is the keystore2 (AOSP 11+) database; treating "owner mismatch = corrupt" would flag AOSP 9/10 (which have no such file) as corrupt → delete DB + restart the container every 60s → infinite loop. It is treated as "not applicable" when the file is absent
 
@@ -1605,7 +1606,7 @@ To use a trusted certificate, replace the certificate/key used by 18446 with a r
 2. **External network access**: the default casting channel is WebSocket (TCP), which works through the fnOS reverse proxy directly; WebRTC UDP media cannot pass the TCP-only reverse proxy and needs a TURN relay (built-in configurable TURN, default external port 3478, relay range 50000-50029; or your own). Switch WebSocket / WebRTC / WebTransport in "More → Casting channel"
 3. **fnOS APP**: use a mobile browser directly for better compatibility
 4. **ARM app compatibility**: ARM64 apps with anti-emulator detection or complex JIT may crash (translation layer capability boundary)
-5. **redroid privileged mode**: the AOSP main container needs privileged (redroid upstream requirement; non-privileged tested cannot boot), but only inside the container; the app itself does not request host root
+5. **redroid non-privileged boundary**: since 4.1.5 the AOSP main container no longer uses `privileged`, and instead relies on an explicit minimal capability set, in-container binderfs and the custom seccomp filter; on very old kernels lacking binderfs or the required cgroup/namespace support the container may fail to boot — check the system version and attach logs when reporting
 6. **Casting authorization**: casting is provided by fncast, with no third-party license, device-count limit, or activation code
 7. **Video hardware codec**: hardware encoding and decoding are both enabled by default, gated on what `vainfo` actually reports; each falls back to software independently when the driver, frame size, or host `/dev/dri/renderD*` access is unavailable. Size limits are tiered by driver. Encoding can be disabled in the install wizard; decoding with `hwenc_ctl.sh decode off`
 8. **LAN direct access is skipped on OVS hosts**: when the host uses OVS (virtual-machine networking), choosing "Enable LAN direct access" in the wizard has no effect — the container stays on NAT and only the port-mapped path remains. Today this is only recorded in the install log; the panel does not warn you. See "LAN Direct Access & OVS"
@@ -1675,7 +1676,7 @@ The following are expressly excluded from the project's Apache-2.0 grant:
 
 1. This is an unofficial third-party application and is not affiliated with or endorsed by fnOS, redroid, Google, Intel, Genymobile, Pion, FFmpeg, or other upstream organizations unless expressly stated in writing.
 2. The software is provided **AS IS**. To the maximum extent permitted by law, no warranty is made regarding merchantability, fitness for a particular purpose, uninterrupted operation, error-free operation, or non-infringement.
-3. Back up important data before installation, upgrade, uninstall, image modification, hardware acceleration, opening ADB/casting ports, or installing third-party applications.
+3. Back up important data before installation, upgrade, uninstall, image modification, hardware acceleration, opening ADB/casting ports, or installing third-party applications, and assess the risks of containers sharing the host kernel, the container permission configuration, and public exposure.
 4. GMS is not installed by default. Account, privacy, compatibility, authorization, and regional-compliance issues arising from user-installed GMS, Houdini, APKs, plugins, or images remain subject to the relevant rightsholder terms.
 5. Third-party functionality, maintenance status, and licenses may change. Releases must be checked against the actual shipped versions, LICENSE/NOTICE files, source, and build configuration.
 6. The project body does not charge by license, device count, or activation code. Voluntary donations do not change third-party licenses or grant proprietary-component rights.
