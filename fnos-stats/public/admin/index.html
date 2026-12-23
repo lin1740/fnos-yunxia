@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>云匣 · 安装统计</title>
+  <link rel="stylesheet" href="/admin/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <section id="loginView" class="login-card">
+      <h1>云匣安装统计</h1>
+      <p class="sub">管理入口 · 请输入管理员账号和密码</p>
+      <form id="loginForm" autocomplete="on">
+        <label>用户名
+          <input id="username" name="username" type="text" autocomplete="username" maxlength="128" required>
+        </label>
+        <label>密码
+          <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+        </label>
+        <button id="loginBtn" type="submit">登录</button>
+        <p id="loginMsg" class="msg" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="dashView" hidden>
+      <header class="topbar">
+        <div>
+          <h1>云匣安装统计</h1>
+          <p class="sub">数据来自 Cloudflare D1 数据库 · 已去重 · 刷新页面不会丢失</p>
+        </div>
+        <div class="actions">
+          <button id="refreshBtn" class="ghost" type="button">刷新</button>
+          <button id="logoutBtn" class="ghost danger" type="button">退出登录</button>
+        </div>
+      </header>
+
+      <p id="dashMsg" class="msg" role="alert"></p>
+
+      <div class="cards">
+        <div class="card"><span>总用户数</span><strong id="statTotal">—</strong></div>
+        <div class="card"><span>今日新增</span><strong id="statToday">—</strong></div>
+        <div class="card"><span>近 7 日新增</span><strong id="statWeek">—</strong></div>
+        <div class="card"><span>已记录当前版本</span><strong id="statTracked">—</strong></div>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head"><h2>近 7 天新增</h2><span id="updatedAt" class="sub"></span></div>
+        <div id="weekList" class="week-list"></div>
+      </section>
+
+      <div class="two-col">
+        <section class="panel">
+          <div class="panel-head"><h2>当前版本分布</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>当前版本</th><th>用户数</th></tr></thead>
+              <tbody id="currentVersionList"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>最近版本更新</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>序号</th><th>首次安装版本</th><th>当前版本</th><th>更新时间</th></tr></thead>
+              <tbody id="recentUpdateList"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="two-col">
+        <section class="panel">
+          <div class="panel-head"><h2>首次安装版本分布</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>版本</th><th>用户数</th></tr></thead>
+              <tbody id="versionList"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>最近登记</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>序号</th><th>首次安装时间</th><th>版本</th></tr></thead>
+              <tbody id="recentList"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script src="/admin/app.js"></script>
+</body>
+</html>
