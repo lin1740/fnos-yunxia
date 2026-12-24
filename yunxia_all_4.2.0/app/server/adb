@@ -1,0 +1,23 @@
+#!/bin/sh
+# 应用内 adb 启动器：不依赖宿主 PATH，也不修改宿主软件包。
+SELF_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+case "$(uname -m)" in
+    x86_64|amd64) RUNTIME="$SELF_DIR/adb-runtime-amd64" ;;
+    aarch64|arm64) RUNTIME="$SELF_DIR/adb-runtime-arm64" ;;
+    *) echo "unsupported adb architecture: $(uname -m)" >&2; exit 126 ;;
+esac
+export LD_LIBRARY_PATH="$RUNTIME${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+if [ -x "$RUNTIME/adb" ]; then
+    exec "$RUNTIME/adb" "$@"
+fi
+
+# 精简包可能不附带双架构 platform-tools；fnOS 已提供 adb 时直接使用宿主版本。
+# 使用绝对路径，避免 PATH 首项仍指向本启动器而发生递归调用。
+for HOST_ADB in /usr/bin/adb /bin/adb /usr/local/bin/adb; do
+    if [ -x "$HOST_ADB" ] && [ "$HOST_ADB" != "$0" ]; then
+        exec "$HOST_ADB" "$@"
+    fi
+done
+
+echo "adb unavailable: missing $RUNTIME/adb and host adb" >&2
+exit 127

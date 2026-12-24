@@ -2,11 +2,11 @@
 
 **中文** | [English](README.en.md)
 
-![version](https://img.shields.io/badge/version-v4.1.5-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
+![version](https://img.shields.io/badge/version-v4.2.0-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
 
 📚 **使用手册与常见问题**：见本文档下方各章节
 
-在飞牛 fnOS 上一键运行 AOSP 11～16 容器（默认 AOSP 12，升级时保留已选版本），通过浏览器远程操控，支持 WebSocket（默认）、WebRTC 与 WebTransport 三种投屏通道（H.264/H.265）、ADB 连接、APK 安装、文件管理等。
+在飞牛 fnOS 上一键运行 AOSP 11～16 容器（默认 AOSP 12，升级时保留已选版本），通过浏览器远程操控，支持 WebSocket（默认）、WebTransport 与 WebRTC 三种投屏通道（H.264/H.265）、ADB 连接、APK 安装、文件管理等。
 
 基于 redroid 容器（redroid）+ 宿主侧 fncast 投屏服务架构，适配飞牛统一网关；不依赖任何第三方投屏镜像或授权组件。
 
@@ -54,17 +54,22 @@
 ## 功能特性
 
 **系统与性能**
-- AOSP 11～16 可在安装向导中选择（默认 AOSP 12，升级保留已选版本）；按 NAS 架构（amd64/arm64）自动匹配 redroid 镜像；内置 Google libndk_translation ARM 翻译层
-- 原生竖屏 576×1280；帧率按容器虚拟屏刷新率与设备/驱动实际能力显示，不写死固定帧率上限，也不再用降分辨率换帧率；GPU 直通按能力判定（Intel/AMD/ARM 驱动齐全才启用，无 GPU 自动回退软件渲染）
+- AOSP 11～16 可在安装向导中选择（默认 AOSP 12，升级保留已选版本）；按 NAS 架构（amd64/arm64）自动匹配 redroid 镜像
+- x86_64 内置 Google libndk_translation 64 位 ARM 翻译层；32 位 ARM 应用可按需用 `scripts/fetch_nb32.sh` 补齐翻译桥；自动转译回退只在同一份崩溃报告确认转译异常时触发，备用层不可用时保留现有 32 位 ARM 支持
+- 原生竖屏 576×1280；帧率显示统一为**实际画面帧率**（投屏页右上角与「设备详情 → 实际帧率」一致），「目标帧率」只作为采集目标；自适应降档只降低码率/帧率，不降低分辨率
+- GPU 直通按能力判定（Intel/AMD/ARM 驱动齐全才启用，虚拟显卡/无 GPU 自动回退软件渲染）；GPU 直通下应用因 Vulkan/OpenGL/EGL 连续闪退时自动回退软件渲染并记录诊断；手动选择软件渲染后，重启和升级保留该选择
 - 启动优化：容器就绪检测 ≤30 秒、dex 预编译、CPU 动态调频
 - VAAPI 硬件编解码动态检测（支持才启用，不支持自动回退软解；老 AMD Kaveri VCE 例外，见「已知限制」）
 - 内存与后台优化（不再全局限制后台，主流应用可正常后台运行）
 
 **接入与操控**
-- 浏览器远程操控（免客户端）：WebSocket（默认）、WebRTC、WebTransport 三种投屏通道（H.264/H.265），可在「更多操作 → 投屏通道」切换；画面优先走 scrcpy 低延迟通道，异常自动回退 screenrecord
-- 飞牛统一网关适配：应用中心一键打开，自动注入登录态
-- ADB 调试（5556）、文件管理、终端访问、串口控制台（默认关闭）
--  fncast 投屏服务：不依赖第三方投屏 Agent，支持多设备统一管理
+- 浏览器远程操控（免客户端）：WebSocket、WebTransport、WebRTC 三种投屏通道（H.264/H.265），「更多操作 → 投屏通道」按 **WebSocket → WebTransport → WebRTC** 循环切换；桌面/安全上下文默认 WebSocket，手机或无 WebCodecs 的浏览器自动以 WebRTC 起步；画面优先走 scrcpy 低延迟通道，异常自动回退 screenrecord，某个协议不可用时自动跳过或回退
+- **解码在访问端完成**：浏览器/APP 调用当前访问设备的 GPU 做硬件解码（不支持时回退软件解码），NAS 负责采集与编码；投屏是否流畅取决于访问端性能、浏览器/APP 解码能力、网络和 NAS 两端
+- **触控与旋转**：独立透明触控层 + 旧版 WebView 触摸事件兜底，控制请求自动携带登录令牌；旋转只按所选方向旋转安卓画面（例如 90°/270° 横屏），不强制全屏、不锁横屏，需要全屏时手动点「全屏」；旋转失败明确提示，不假装成功
+- 飞牛统一网关适配：应用中心一键打开，自动注入登录态；登录页固定视口、禁止缓存旧页面，Cookie 未落下时改用一次性令牌进入，避免内嵌窗口闪烁/卡在白屏或启动页
+- ADB 调试（5556，默认仅本机）、文件管理（单文件上传上限 1 GB，分块流式转发）、终端访问、串口控制台（默认关闭）
+- fncast 投屏服务：不依赖第三方投屏 Agent，支持多设备统一管理、切换设备和断线自动重连
+- 日志与诊断：日志页查看应用日志、redroid 容器日志、数据自检，记录第三方应用闪退/无响应包名，支持导出诊断日志
 
 **安装与运维**
 - 安装预检查：binder 驱动、内存（<1GB 阻断）、Docker、磁盘（<2GB 阻断）、GPU 能力，不通过给出明确原因
@@ -72,16 +77,21 @@
 - 镜像多源测速加速：飞牛 CDN（docker.fnnas.com）优先，失败自动依次回退 DaoCloud、1ms、aityp、dockerproxy、xuanyuan，最后兜底官方 Docker Hub
 - 安装/升级中断安全：中途取消自动清理临时数据
 - 容器健康检查（boot/运行时长/OOM/关键进程）+ 友好状态页；「设备与功能」页可一键重建 redroid 容器（保留已装应用与账号）
-- 连接稳定：断线自动重连；按 pid 文件 + 进程名双重判定投屏进程，不会重复拉起第二份投屏进程打断画面
+- 端口可选：安装向导可分别设置画面、TURN/STUN、ADB 端口，并选择是否开放 HTTP 18445 / HTTPS 18446（两项默认不开放，升级保留已有设置）
+- 账号与安全：电脑/手机统一宽卡片登录页；修改密码时新密码不能与当前密码相同，修改账号时新账号不能与当前账号相同，保存后其他已登录设备需用新账号重新登录
+- APK 安装：每次安装使用独立临时文件，避免并行安装互相覆盖；安装失败时补充旧版不兼容、缺少分包和更新冲突说明
+- 匿名安装统计：「关于与反馈 → 你是第几位用户」同一台 NAS 只计一次，升级也会匿名补报并同步当前版本；用户端界面保持简单
+- 连接稳定：断线自动重连；自动清理旧版残留的 ADB 服务；按 pid 文件 + 进程名双重判定投屏进程，不会重复拉起第二份投屏进程打断画面；切换设备后自动重连
 
 **安全**
 - 应用本体非 root 运行（Go 网关等以低权用户运行）
+- redroid 容器不使用 Docker privileged 模式：显式声明 17 项 AOSP 必需能力、必要设备（`/dev/net/tun`、`/dev/uinput`，GPU 直通时再加 `/dev/dri/*`）和 binderfs 动态设备规则；容器内自建 binderfs；`apparmor=unconfined`、`systempaths=unconfined`、`label=disable` 配合自定义 seccomp 约束
 - 容器「新手机画像」：user 构建、release-keys、ro.debuggable=0、无 su/magisk（应用侧检测不到 root）
 - seccomp 安全加固：屏蔽加载内核模块、kexec、reboot、改系统时间等作用于整机 NAS 的调用
-- 权限最小化：fncast 以包用户非特权运行，不保留额外 capability；受限档由 runtime_guard.sh 运行期持续复核并写入 runtime_guard.status
+- 权限最小化：fncast 以包用户非特权运行，不保留额外 capability；受限档由 runtime_guard.sh 运行期持续复核并写入 runtime_guard.status；ADB 默认只监听 127.0.0.1
 
 **兼容与生态**
-- ARM 翻译层：x86_64 镜像内置 libndk_translation（64 位）；32 位 ARM 应用可按需自行获取翻译桥（scripts/fetch_nb32.sh）
+- ARM 翻译层：x86_64 镜像内置 libndk_translation（64 位）；32 位 ARM 应用可按需自行获取翻译桥（`scripts/fetch_nb32.sh`）；自动转译回退只在同一份崩溃报告确认转译异常时触发，备用层不可用时保留现有 32 位 ARM 转译支持，减少误切
 - 默认简体中文 + 中国时区；网络连通性检测已国内化（避免"无网络"误判）
 - 局域网直连可选（安装向导开启后容器获得局域网 IP，飞牛 APP 等可自动发现 NAS；外网访问不受影响）。**宿主开启 OVS（虚拟机网络）时该选项会被自动跳过，只保留外网通道**，详见「局域网直连与 OVS 说明」
 
@@ -188,7 +198,7 @@ redroid 容器与画面服务容器的 CPU / 内存上限不是固定值，安�
 
 1. **加入交流内测群（获取最新内测安装包）**：进入交流、反馈和内测体验 QQ 群 https://qm.qq.com/q/DF7nsBatFu ，群内获取最新内测安装包，优先体验新功能和最新修复
 2. **官网下载公测版**：访问官方网站 https://www.lin1740.com/ 下载公测版安装包
-3. **GitHub Releases 发行版**：在 [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest) 下载最新发行版 fpk（文件名形如 `yunxia_all_4.1.5.fpk`）
+3. **GitHub Releases 发行版**：在 [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest) 下载最新发行版 fpk（文件名形如 `yunxia_all_4.2.0.fpk`）
 
 **第二步：安装**
 
@@ -385,7 +395,7 @@ http://<NAS_IP>:18445
 https://<NAS_IP>:18446
 ```
 
-通过飞牛应用中心入口或 HTTPS 安全上下文打开时，默认 WebSocket 投屏即可使用，WebRTC / WebTransport 也可在「更多操作 → 投屏通道」中切换；若通过纯 HTTP 端口直连，浏览器出于安全限制会隐藏 WebCodecs，页面会自动改用 WebRTC（仅部分通道可用），要使用完整三种投屏协议请改用应用中心入口或 `https://<NAS_IP>:18446`（并放行 UDP 18446 才能使用 WebTransport）。HTTPS 为自签名证书，浏览器首次需信任一次。
+通过飞牛应用中心入口或 HTTPS 安全上下文打开时，默认 WebSocket 投屏即可使用，WebTransport / WebRTC 也可在「更多操作 → 投屏通道」中切换（切换顺序为 WebSocket → WebTransport → WebRTC）；若通过纯 HTTP 端口直连，浏览器出于安全限制会隐藏 WebCodecs，页面会自动改用 WebRTC（仅部分通道可用），要使用完整三种投屏协议请改用应用中心入口或 `https://<NAS_IP>:18446`（并放行 UDP 18446 才能使用 WebTransport）。HTTPS 为自签名证书，浏览器首次需信任一次。
 
 ### 飞牛官方远程域名（xxx.fnos.net）
 
@@ -487,10 +497,10 @@ fncast 投屏服务的控制台账号在**安装向导「控制台账号」**里
 | 投屏 | 连接设备、实时画面、连接状态信息（分辨率/帧率/码率/解码方式）与画面工具栏 |
 | 设备与功能 | 查看设备与容器状态、选择目标设备、设置目标帧率并重建 redroid 容器（保留已装应用与账号） |
 | 终端 | 直接在 AOSP 中执行 shell 命令（参数原样传递、不经宿主 shell，带超时与输出上限；不做命令白名单，请自行注意风险） |
-| 文件 | 文件中心（浏览、上传、下载、新建目录、删除），以及拖放 APK 直接安装（上传到 Download，单文件上限 200 MB） |
-| 日志 | 查看应用日志、redroid 容器日志、数据自检，支持导出诊断日志 |
+| 文件 | 文件中心（浏览、上传、下载、新建目录、删除），以及拖放 APK 直接安装（上传到 Download，单文件上限 1 GB，分块流式上传） |
+| 日志 | 查看应用日志、redroid 容器日志、数据自检，记录第三方应用闪退/无响应包名，支持导出诊断日志 |
 | 设置 | 分组管理：投屏与连接（画质与编码 / 连接与中继 / 连接诊断）、个性化与控制（外观 / 游戏手柄映射）、安全与分享（账号与安全 / 限时分享）、开发者工具（开放 API / Agent 密钥 / 命令行工具） |
-| 关于与反馈 | 版本信息、官网、项目链接、赞赏、问题反馈、开放源代码许可 |
+| 关于与反馈 | 版本信息、官网、匿名安装统计（你是第几位用户）、项目链接、赞赏、问题反馈、开放源代码许可 |
 
 > 设置页改动后需点击对应卡片里的「保存设置」才会生效，否则刷新会恢复默认值。
 
@@ -498,7 +508,7 @@ fncast 投屏服务的控制台账号在**安装向导「控制台账号」**里
 
 1. 在「投屏」页点「连接设备」（也可在「设备与功能」确认目标设备）
 2. 页面显示正在连接，成功后面板顶部显示「已连接」及实时分辨率/帧率/码率
-3. 通过应用中心/HTTPS 安全上下文打开时默认以 WebSocket 通道起步；纯 HTTP 端口直连时浏览器隐藏 WebCodecs，页面自动以 WebRTC 起步。可在「更多操作 → 投屏通道」本次页面内切换 WebSocket / WebRTC / WebTransport（切到 WebTransport 需 HTTPS 安全上下文并开放 UDP 18446）
+3. 通过应用中心/HTTPS 安全上下文打开时默认以 WebSocket 通道起步；纯 HTTP 端口直连时浏览器隐藏 WebCodecs，页面自动以 WebRTC 起步。可在「更多操作 → 投屏通道」本次页面内按 WebSocket → WebTransport → WebRTC 循环切换（切到 WebTransport 需 HTTPS 安全上下文并开放 UDP 18446）；当前协议不可用时会自动跳过或回退
 4. 若失败，页面直接显示原因（HTTP 状态、SDP、ICE 超时、连接中断等）
 
 ### 4. 投屏操作
@@ -507,6 +517,8 @@ fncast 投屏服务的控制台账号在**安装向导「控制台账号」**里
 - **滑动**：按住左键拖动 = AOSP 滑动手势
 - **键盘输入**：直接打字输入到当前聚焦的输入框
 - **画面工具栏**：连接 / 返回 / 主页 / 菜单 / 全屏 / 旋转 / 截图 / 粘贴；「更多操作」内还有投屏通道切换、音量 + −、录屏、复制到设备、游戏手柄映射
+- **旋转**：只按所选方向旋转安卓画面（选择 90° 或 270° 后画面横向显示），不会自动进入全屏或锁定横屏；需要全屏时手动点「全屏」。旋转失败会提示原因，不会假装成功
+- **触控**：独立透明触控层并兼容旧版 WebView 触摸事件；控制请求自动携带登录令牌，局域网/内嵌页面也能正常点击和滑动
 - 手机端为响应式布局，窄屏自动切换底部导航
 
 ### 5. 安装 APK
@@ -530,7 +542,7 @@ fncast 投屏服务的控制台账号在**安装向导「控制台账号」**里
 | 操作 | 方法 |
 |------|------|
 | 截图 | 画面工具栏「截图」 |
-| 旋转屏幕 | 画面工具栏「旋转」 |
+| 旋转屏幕 | 画面工具栏「旋转」；只旋转画面方向，不自动全屏 |
 | 修改账号/密码 | 「设置 → 账号与安全」 |
 | 查看启动诊断 | 应用数据目录 `/vol1/@appdata/yunxia/boot_diag.status` |
 
@@ -646,6 +658,8 @@ AOSP 串口控制台（`androidboot.console=0`）默认关闭，减少内核日�
 
 - **X86 设备**：自动检测 `/dev/dri`，有 GPU 时使用 `gpu_mode=host` 硬件加速；无可用 DRI 驱动时自动回退软件渲染
 - **ARM 设备**：有可用 panfrost/lima/freedreno 驱动时同样走 GPU 直通，否则软件渲染
+- **自动回退**：GPU 直通下某个应用因 Vulkan/OpenGL/EGL 连续闪退时，守护会在确认证据后回退软件渲染并记录诊断；Android 16 镜像因软件渲染会崩溃 SurfaceFlinger，仍保持 GPU 直通
+- **手动切换持久化**：在面板选择软件渲染后，重启和升级会保留该选择；切换失败会显示实际错误，不会误报成功。重新尝试 GPU 直通可执行 `bash scripts/switch_render.sh gpu`
 
 > GPU/Vulkan/视频硬编解码的完整支持名单见下方「[硬件直通与硬件加速能力](#硬件直通与硬件加速能力)」章节。
 
@@ -698,7 +712,7 @@ deploy:
 
 ### ✅ 支持（正常运行）
 
-纯 32 位 ARM 应用（armeabi-v7a）在 x86_64 上需按需补齐 32 位翻译桥：4.0.0 起 nb32 不再随安装包分发（Google 专有组件），默认只带 64 位翻译层；需要时用 `bash /vol1/@appcenter/yunxia/scripts/fetch_nb32.sh <下载地址或压缩包>` 获取后即可直接安装运行；ARM 设备原生运行
+纯 32 位 ARM 应用（armeabi-v7a）在 x86_64 上需按需补齐 32 位翻译桥：4.0.0 起 nb32 不再随安装包分发（Google 专有组件），默认只带 64 位翻译层；需要时用 `bash /vol1/@appcenter/yunxia/scripts/fetch_nb32.sh <下载地址或压缩包>` 获取后即可直接安装运行；ARM 设备原生运行。自动转译回退只在同一份崩溃报告确认转译异常时触发，备用转译层不可用时保留现有 32 位 ARM 转译支持，减少误切
 
 绝大多数工具类、办公类、影音类、系统类应用（x86 原生或 ARM 翻译常规路径均可运行）；**微信**等常见应用可正常运行。
 
@@ -857,14 +871,14 @@ docker exec -u 0 yunxia-redroid setprop persist.sys.serialconsole 0
 - **scrcpy** 通过 AOSP 的 surfaceflinger 采集画面帧（异常时回退 `screenrecord`）
 - **解码在访问端完成**：浏览器/APP 收到 H.264/H.265 流后调用当前访问设备的 GPU 硬解（不支持则软件解码），NAS 不负责最终画面解码
 - 编码成 **H.264**（可选 H.265）视频流，采集长边默认 960（可在「设置 → 画质与编码」中调整）、码率 2.5～10Mbps
-- 通过 **WebSocket（默认）**、**WebRTC** 或 **WebTransport（HTTP/3 QUIC）** 传输到浏览器，可在「更多操作 → 投屏通道」中切换
+- 通过 **WebSocket（桌面默认）**、**WebTransport（HTTP/3 QUIC）** 或 **WebRTC（手机/无 WebCodecs 默认）** 传输到浏览器，可在「更多操作 → 投屏通道」按 WebSocket → WebTransport → WebRTC 循环切换
 - 浏览器解码后显示，**系统媒体音已启用**（`audio_source=output`，Opus 回传；Codec2 软件编码由 `audio_fix.py` 守护巡检）
 
 ### 第 4 层：ABI 指令集翻译层（仅 x86_64）
 
 - x86 镜像内置 Google 的 **libndk_translation**，通过 Native Bridge 机制把 ARM 指令翻译到 x86 执行
 - 当前配置（AOSP 12 镜像）：`ro.dalvik.vm.native.bridge=libnb.so`（指向 `libndk_translation.so`），`ro.enable.native.bridge.exec=1`
-- **64 位 ARM（arm64-v8a）**由镜像自带的 64 位翻译层运行；**32 位 ARM（armeabi-v7a）**默认不能运行（应用能装上，启动时因缺 32 位翻译层而失败）。需要运行只发 32 位包的应用时，可自行获取 32 位翻译桥（nb32）并用 `bash /vol1/@appcenter/yunxia/scripts/fetch_nb32.sh <下载地址或压缩包>` 补齐（nb32 为 Google 专有组件，4.0.0 起不随安装包分发，由用户自行获取）
+- **64 位 ARM（arm64-v8a）**由镜像自带的 64 位翻译层运行；**32 位 ARM（armeabi-v7a）**默认不能运行（应用能装上，启动时因缺 32 位翻译层而失败）。需要运行只发 32 位包的应用时，可自行获取 32 位翻译桥（nb32）并用 `bash /vol1/@appcenter/yunxia/scripts/fetch_nb32.sh <下载地址或压缩包>` 补齐（nb32 为 Google 专有组件，4.0.0 起不随安装包分发，由用户自行获取）。自动转译回退只在同一份崩溃报告确认转译异常时触发，备用层不可用时保留现有 32 位 ARM 转译支持
 - 镜像内**不包含** libhoudini（Intel 的另一套方案，闭源，需自行获取）与 QEMU translator（仅有相关属性文件，非实际翻译器）
 - ARM 设备：AOSP arm64 原生运行，无需翻译层
 
@@ -874,7 +888,7 @@ docker exec -u 0 yunxia-redroid setprop persist.sys.serialconsole 0
 用户点击浏览器
     │
     ▼
-WebSocket（默认）/ WebRTC / WebTransport 接收 H.264 流 ←── scrcpy 编码 ←── surfaceflinger 采集
+WebSocket / WebTransport / WebRTC 接收 H.264 流 ←── scrcpy 编码 ←── surfaceflinger 采集
     │                                                          │
     │                                                          ▼
     │                                                  AOSP（redroid）
@@ -974,7 +988,7 @@ AOSP 系统服务这一行属**容器命名空间内**的进程，不是宿主�
 ### 3. 网络模式（fncast 宿主服务 + Docker 端口）
 
 - `yunxia-redroid` 使用 bridge 网络运行 AOSP；fncast 在宿主侧监听 18445（HTTP）与 18446（HTTPS，UDP 18446 为可选 WebTransport 通道），不占用额外容器
-- 投屏默认走 WebSocket（TCP）；页面内可切换 WebRTC / WebTransport。WebRTC 时 P2P 直连优先，复杂 NAT 可使用内置可配置 TURN，也可填写用户自备 TURN
+- 投屏默认走 WebSocket（TCP）；页面内可切换 WebTransport / WebRTC。WebRTC 时 P2P 直连优先，复杂 NAT 可使用内置可配置 TURN，也可填写用户自备 TURN
 - **影响面**：对外仅 18445/18446（控制台与投屏通道）+ 3478/50000-50029（可选内置 TURN）+ 5556（ADB，默认仅本机）；TLS 由 fncast 自签证书或前置反代提供
 
 ### 4. Docker 组权限
@@ -1506,7 +1520,7 @@ A: 投屏默认走 WebSocket（TCP）通道，不依赖 STUN/TURN。按顺序检
 3. 画面服务是否在跑：`sh /vol1/@appcenter/yunxia/scripts/fncast_daemon.sh status`
 4. 本机健康检查：`curl -s http://127.0.0.1:18445/health`，确认 `video`/`audio` 字段
 5. 看日志：`tail -40 /vol1/@appdata/yunxia/fncast.log` 与 `avd.log`
-6. 如手动切到了 WebRTC / WebTransport：在「更多操作 → 投屏通道」切回 WebSocket 验证。WebRTC 在外网需要 STUN/TURN 且 UDP 可达；WebTransport 需要 HTTPS 安全上下文且 UDP 18446 可达
+6. 如手动切到了 WebTransport / WebRTC：在「更多操作 → 投屏通道」切回 WebSocket 验证。WebRTC 在外网需要 STUN/TURN 且 UDP 可达；WebTransport 需要 HTTPS 安全上下文且 UDP 18446 可达
 
 ### Q: 没有声音 / 声音很小
 
@@ -1614,12 +1628,12 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 > **关于独立 Docker 容器版**：本项目目前以飞牛应用中心 FPK 包形式发布，暂不提供独立 Docker Compose 部署方案。独立 Docker 容器版本计划在应用中心上架稳定后另行提供，敬请期待。
 
 1. **音频**：OPUS 音频编码器（Codec2）默认开启，容器重启后由音频修复守护自动恢复。注意：音量大小与宿主系统实际音量匹配（容器内设100但宿主系统只设50，则按50输出）
-7. **视频编码/解码**：**硬件编码与硬件解码默认开启**，按 `vainfo` 实际能力生效；驱动不支持、尺寸超限或宿主 DRI 节点不可访问时分别自动回退软编/软解。尺寸上限按驱动分档，不按厂商一刀切。硬编可在安装向导关闭，硬解用 `hwenc_ctl.sh decode off` 关闭。
-2. **外网访问**：默认投屏通道为 WebSocket（TCP），可经飞牛反向代理直接使用；WebRTC 的 UDP 媒体无法直接穿过只透传 TCP 的反向代理，需要 TURN 中继（内置可配置 TURN，默认对外端口 3478、中继段 50000-50029；也可自备）；也可在「更多操作 → 投屏通道」切换 WebSocket / WebRTC / WebTransport
-3. **飞牛 APP**：建议用手机浏览器直接打开，兼容性更好
-4. **ARM 应用兼容性**：含反模拟器检测或复杂 JIT 的 ARM64 应用可能闪退（属翻译层能力边界）
-5. **redroid 非特权运行边界**：4.1.5 起 AOSP 主容器不再使用 `privileged`，改为显式最小能力集 + 自建 binderfs + 自定义 seccomp；若宿主内核缺少 binderfs 或过旧而不支持所需 cgroup/namespace 能力，容器可能无法启动，请先确认系统版本并反馈日志
-6. **投屏授权**：投屏服务为 fncast，无第三方授权、无设备数量限制、无激活码
+2. **视频编码/解码**：**硬件编码与硬件解码默认开启**，按 `vainfo` 实际能力生效；驱动不支持、尺寸超限或宿主 DRI 节点不可访问时分别自动回退软编/软解。尺寸上限按驱动分档，不按厂商一刀切。硬编可在安装向导关闭，硬解用 `hwenc_ctl.sh decode off` 关闭。
+3. **外网访问**：默认投屏通道为 WebSocket（TCP），可经飞牛反向代理直接使用；WebRTC 的 UDP 媒体无法直接穿过只透传 TCP 的反向代理，需要 TURN 中继（内置可配置 TURN，默认对外端口 3478、中继段 50000-50029；也可自备）；也可在「更多操作 → 投屏通道」切换 WebSocket / WebTransport / WebRTC
+4. **飞牛 APP**：建议用手机浏览器直接打开，兼容性更好
+5. **ARM 应用兼容性**：含反模拟器检测或复杂 JIT 的 ARM64 应用可能闪退（属翻译层能力边界）；自动转译回退只在同一份崩溃报告确认转译异常时触发，备用层不可用时保留现有 32 位 ARM 转译支持，避免误切
+6. **redroid 非特权运行边界**：4.1.5 起 AOSP 主容器不再使用 `privileged`，改为显式最小能力集 + 自建 binderfs + 自定义 seccomp；若宿主内核缺少 binderfs 或过旧而不支持所需 cgroup/namespace 能力，容器可能无法启动，请先确认系统版本并反馈日志
+7. **投屏授权**：投屏服务为 fncast，无第三方授权、无设备数量限制、无激活码
 8. **局域网直连在 OVS 宿主上会被跳过**：宿主开启 OVS（虚拟机网络）时，向导里选了「开启局域网直连」也会被自动跳过，容器保持 NAT，只保留外网／端口映射通道；目前只在安装日志留一行记录，面板不会提示。详见「局域网直连与 OVS 说明」
 9. **AOSP 11 可能无画面**：11 镜像的 `media_codecs.xml` 只有 `OMX.redroid.h264.encoder`，没有 H.264 软编库；硬编实例创建失败时没有任何可用编码器，投屏会一直无首帧。应用会明确判定「无可用编码器」并写入 `var/encoder.status`，但不会凭空造出编码器——建议改用 AOSP 12／13／14／15，或在硬编可用的机器上使用
 10. **AOSP 12 及以上编码器为动态探测**：按容器内实际 `media_codecs.xml` 选编码器（redroid → google → c2 顺序），不再写死 `OMX.google.h264.encoder`；探测失败会顺延候选，全部失败才判失败
@@ -1627,7 +1641,7 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 12. **AOSP 16 依赖宿主内核 ashmem**：内核不提供 ashmem 时容器无法启动（zygote 崩溃），与镜像、GMS 无关
 13. **文件中心权限**：文件类操作以带 `sdcard_rw`（1028）／`inet`（3003）组的 shell 身份执行，失败时回退 root；终端 `/api/exec` 仍保持 2000:2000 不变
 14. **第三方应用闪退**：点开某个 App 闪一下又退回桌面，常见原因包括：该应用只有 32 位 ARM（armeabi-v7a）库而 x86 容器未安装 32 位翻译桥（可按上文用 `scripts/fetch_nb32.sh` 自行补齐）、应用检测模拟器/root、依赖 GMS 或应用自身兼容性问题。4.1.2 起日志页会记录第三方应用的崩溃/无响应包名；4.1.3 起还会识别「仅 ARM64 的加固包在 x86 模拟器中误选 x86_64 加固组件（`EM_X86_64 instead of EM_AARCH64`）」这一类闪退（例如部分版本的 Pro象棋），并在日志页直接说明原因：这属于第三方 APK 加固壳的兼容性问题，不是云匣系统故障，请把应用更新到官方最新版或安装未加固/通用架构版本。可用「日志 → 导出诊断日志」提供信息；但模拟器端无法保证修复所有第三方应用自身闪退。
-15. **GPU 直通下某个应用打不开、切软件渲染就正常**：这是该应用与当前 GPU/驱动（常见为 Vulkan 或 OpenGL ES 兼容性）的问题。4.1.3 起，GPU 直通模式下检测到同一批日志里出现 2 次带图形 API 特征的独立崩溃，会自动回退软件渲染并记录诊断（一次性，不会反复切）；需要重新尝试 GPU 直通时执行 `bash scripts/switch_render.sh gpu` 即可。Android 16 镜像因软件渲染会崩溃 SurfaceFlinger，仍保持 GPU 直通不回退。
+15. **GPU 直通下某个应用打不开、切软件渲染就正常**：这是该应用与当前 GPU/驱动（常见为 Vulkan 或 OpenGL ES 兼容性）的问题。4.1.3 起，GPU 直通模式下检测到同一批日志里出现 2 次带图形 API 特征的独立崩溃，会自动回退软件渲染并记录诊断（一次性，不会反复切）；手动选择软件渲染后，重启和升级会保留该选择，切换失败会显示实际错误。需要重新尝试 GPU 直通时执行 `bash scripts/switch_render.sh gpu` 即可。Android 16 镜像因软件渲染会崩溃 SurfaceFlinger，仍保持 GPU 直通不回退。
 
 ---
 

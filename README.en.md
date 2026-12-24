@@ -2,11 +2,11 @@
 
 [中文](README.md) | **English**
 
-![version](https://img.shields.io/badge/version-v4.1.5-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
+![version](https://img.shields.io/badge/version-v4.2.0-blue) ![arch](https://img.shields.io/badge/arch-x86__64%20%7C%20arm64-orange) ![image](https://img.shields.io/badge/image-~2GB-green) ![stars](https://img.shields.io/github/stars/lin1740/fnos-yunxia) ![last-commit](https://img.shields.io/github/last-commit/lin1740/fnos-yunxia) ![license](https://img.shields.io/github/license/lin1740/fnos-yunxia)
 
 📚 **User Manual & FAQ**: See sections below
 
-Run an AOSP 11-16 container on fnOS with one click (AOSP 12 by default, your choice is preserved on upgrade), remote control via browser, supporting three casting channels — WebSocket (default), WebRTC and WebTransport (H.264/H.265) — plus ADB connection, APK installation, file management, and more.
+Run an AOSP 11-16 container on fnOS with one click (AOSP 12 by default, your choice is preserved on upgrade), remote control via browser, supporting three casting channels — WebSocket (default), WebTransport and WebRTC (H.264/H.265) — plus ADB connection, APK installation, file management, and more.
 
 Based on an redroid container (redroid) + host-side fncast casting service, adapted for the fnOS unified gateway; no third-party casting image or licensed component is required.
 
@@ -54,36 +54,44 @@ Based on an redroid container (redroid) + host-side fncast casting service, adap
 ## Features
 
 **System & performance**
-- AOSP 11-16 selectable in the install wizard (AOSP 12 by default, preserved on upgrade); the redroid image is matched to the NAS architecture (amd64/arm64); x86_64 image ships Google libndk_translation (64-bit)
-- Native portrait 576×1280; frame rate follows the container virtual display refresh rate and actual device/driver capability rather than a hard-coded cap, and resolution is no longer lowered to chase frame rate; GPU passthrough is capability-based (Intel/AMD/ARM with complete drivers; software fallback otherwise)
+- AOSP 11-16 selectable in the install wizard (AOSP 12 by default, preserved on upgrade); the redroid image is matched to the NAS architecture (amd64/arm64)
+- x86_64 ships Google libndk_translation (64-bit ARM); 32-bit ARM apps can fetch the translation bridge on demand with `scripts/fetch_nb32.sh`; automatic translation fallback switches only when the same crash report confirms a translation fault, and keeps the existing 32-bit ARM support when the backup layer is unavailable
+- Native portrait 576x1280; the frame rate shown is the **actual picture fps** (the top-right Cast value matches "Devices & Features -> actual fps"); "Target fps" is only the capture target; adaptive stepping lowers bitrate/fps only, never resolution
+- GPU passthrough is capability-based (Intel/AMD/ARM with complete drivers; virtual GPU or no GPU falls back to software rendering); if an app keeps crashing on Vulkan/OpenGL/EGL under GPU passthrough, it automatically falls back to software rendering and records diagnostics; manual software rendering persists across restart and upgrade
 - Startup optimization: readiness check <=30s, dex precompile, dynamic CPU governor
 - VAAPI HW codec auto-detection (enabled only when supported, software fallback otherwise; old AMD Kaveri VCE is an exception, see Known Limitations)
 - Memory/background optimization (no global background ban, mainstream apps run normally)
 
 **Access & control**
-- Browser-based remote control (no client): WebSocket (default), WebRTC and WebTransport channels (H.264/H.265), switchable in "More → Casting channel"; video prefers the low-latency scrcpy channel with screenrecord fallback
-- fnOS unified gateway integration: one-click from App Center, login state injected
-- ADB debugging (5556), file manager, terminal, serial console (off by default)
-- fncast casting service: no third-party casting agent; supports multi-device management
+- Browser-based remote control (no client): WebSocket, WebTransport and WebRTC channels (H.264/H.265); "More -> Casting channel" cycles **WebSocket -> WebTransport -> WebRTC**; desktop/secure contexts start on WebSocket, while mobile or browsers without WebCodecs start on WebRTC; video prefers the low-latency scrcpy channel with screenrecord fallback, and an unavailable protocol is skipped or falls back automatically
+- **Decoding happens on the client**: the browser or app uses the accessing device's GPU for hardware decoding (software fallback when unavailable), while the NAS captures and encodes; smoothness depends on client performance/decoder, network and NAS
+- **Touch & rotation**: dedicated transparent touch layer plus legacy WebView touch-event fallback; control requests carry the login token; rotation rotates the Android picture only to the selected orientation (e.g. 90/270 degrees landscape), does not force fullscreen or lock landscape - tap Fullscreen manually when needed; failures are reported honestly
+- fnOS unified gateway integration: one-click from App Center, login state injected; login page uses a fixed viewport and no stale cache, with a one-time token fallback when the cookie is not stored, avoiding embedded-window flicker or a stuck splash screen
+- ADB debugging (5556, localhost only by default), file manager (single upload up to 1 GB, chunked streaming), terminal, serial console (off by default)
+- fncast casting service: no third-party casting agent; supports multi-device management, device switching and automatic reconnect after disconnection
+- Logs & diagnostics: app logs, redroid container logs, data self-check, third-party app crash/ANR package names, and diagnostic log export
 
 **Install & operations**
-- Pre-install checks: binder driver, memory (<1GB blocks), Docker, disk (<2GB blocks), GPU capability
+- Pre-install checks: binder driver, memory (<1GB blocks), Docker, disk (<2GB blocks), GPU capability, with clear failure reasons
 - Optional GMS install (wizard choice, separate carrier image, auto cleanup; auto retry on failure)
 - Multi-source mirror speed test: fnOS CDN (docker.fnnas.com) first, then DaoCloud, 1ms, aityp, dockerproxy, xuanyuan, and official Docker Hub as the last resort
 - Interruption-safe install/upgrade (temporary data cleaned on cancel)
 - Container health checks (boot/uptime/OOM/key processes) + friendly status page; one-click rebuild of the redroid container in "Devices & Features" (apps and accounts preserved)
-- Connection stability: auto-reconnect; casting process is tracked by both pid file and process name, so a second process is never spawned to interrupt the picture
+- Optional ports: the install wizard sets the console, TURN/STUN and ADB ports and lets you choose whether to open HTTP 18445 / HTTPS 18446 (both closed by default; upgrades keep the existing setting)
+- Account & security: unified wide-card login page on desktop and mobile; a new password cannot equal the current one and a new username cannot equal the current one; after saving, other signed-in devices must sign in again with the new account
+- APK install: each install uses an isolated temp file so parallel installs do not overwrite each other; failures include diagnostics for old-version incompatibility, missing splits and update conflicts
+- Anonymous install stats: "About & Feedback -> which user are you" counts a NAS once, and upgrades also report anonymously and sync the current version; the client UI stays simple
+- Connection stability: automatic reconnect; stale legacy ADB services are cleaned up; the casting process is tracked by both pid file and process name so a second process is never spawned to interrupt the picture; switching devices reconnects automatically
 
 **Security**
 - App itself runs non-root (Go gateway under a low-privilege user)
+- redroid container does not use Docker privileged mode: it explicitly declares the 17 required AOSP capabilities, needed devices (`/dev/net/tun`, `/dev/uinput`, plus `/dev/dri/*` for GPU passthrough) and binderfs dynamic device rules; binderfs is mounted inside the container; `apparmor=unconfined`, `systempaths=unconfined` and `label=disable` work with the custom seccomp policy
 - Container "fresh-phone profile": user build, release-keys, ro.debuggable=0, no su/magisk
-- seccomp hardening: blocks kernel module load, kexec, reboot, clock changes affecting the whole NAS
-- Least privilege: fncast runs as the package user with no extra capabilities; the restricted level is continuously re-verified by runtime_guard.sh and reported in runtime_guard.status
+- seccomp hardening: blocks module loading, kexec, reboot, clock changes affecting the whole NAS
+- Least privilege: fncast runs as the package user with no extra capabilities; the restricted level is continuously re-verified by runtime_guard.sh and reported in runtime_guard.status; ADB listens on 127.0.0.1 by default
 
 **Compatibility**
-
-- Pure 32-bit ARM apps (armeabi-v7a): on x86_64 the 32-bit translation bridge (nb32) is not bundled since 4.0.0 (Google proprietary component) — fetch it on demand with `bash /vol1/@appcenter/yunxia/scripts/fetch_nb32.sh <url-or-archive>` and 32-bit-only apps install and run; ARM devices run natively
-- ARM translation layer: libndk_translation (64-bit) built into the x86_64 image
+- ARM translation layer: x86_64 image ships libndk_translation (64-bit); 32-bit ARM apps can fetch the translation bridge on demand (`scripts/fetch_nb32.sh`); automatic translation fallback switches only when the same crash report confirms a translation fault, and keeps the existing 32-bit ARM support when the backup layer is unavailable
 - Simplified Chinese + China timezone by default; domestic connectivity checking (no false "no network")
 - Optional LAN direct access (container gets a LAN IP so fnOS App can auto-discover the NAS; WAN access unaffected). **It is automatically skipped when the host uses OVS (virtual-machine networking), leaving only the WAN path** - see "LAN Direct Access & OVS"
 
@@ -189,7 +197,7 @@ Typical results:
 
 1. **Join the community beta-testing QQ group (latest beta package)**: enter the communication, feedback & beta-testing QQ group at https://qm.qq.com/q/DF7nsBatFu to get the latest internal test package and try new features and fixes first
 2. **Official website (public beta)**: visit https://www.lin1740.com/ to download the public beta package
-3. **GitHub Releases (release build)**: download the latest release fpk (filename like `yunxia_all_4.1.5.fpk`) from [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest)
+3. **GitHub Releases (release build)**: download the latest release fpk (filename like `yunxia_all_4.2.0.fpk`) from [GitHub Releases](https://github.com/lin1740/fnos-yunxia/releases/latest)
 
 **Step 2: Install**
 
@@ -386,7 +394,7 @@ http://<NAS_IP>:18445
 https://<NAS_IP>:18446
 ```
 
-Through the fnOS App Center entry or an HTTPS secure context, the default WebSocket casting works out of the box; WebRTC / WebTransport can also be switched in "More → Casting channel". On a plain HTTP port, browsers hide WebCodecs for security, so the page automatically starts with WebRTC (only part of the channels are available); use the App Center entry or `https://<NAS_IP>:18446` for all three protocols (WebTransport also requires UDP 18446 to be reachable). HTTPS uses a self-signed certificate; trust it once in the browser.
+Through the fnOS App Center entry or an HTTPS secure context, the default WebSocket casting works out of the box; WebTransport / WebRTC can also be switched in "More → Casting channel" (cycle order: WebSocket → WebTransport → WebRTC). On a plain HTTP port, browsers hide WebCodecs for security, so the page automatically starts with WebRTC (only part of the channels are available); use the App Center entry or `https://<NAS_IP>:18446` for all three protocols (WebTransport also requires UDP 18446 to be reachable). HTTPS uses a self-signed certificate; trust it once in the browser.
 
 ### fnOS Official Remote Domain (xxx.fnos.net)
 
@@ -487,10 +495,10 @@ The console is a single-page app; the left sidebar (bottom navigation on narrow 
 | Cast | Connect the device, live picture, connection info (resolution/fps/bitrate/decoder) and on-screen toolbar |
 | Devices & Features | View device and container state, pick the target device, set target fps and rebuild the redroid container (apps and accounts preserved) |
 | Terminal | Run AOSP shell commands directly (argv passed as-is without a host shell, with timeout and output limit; no command whitelist — use with care) |
-| Files | File center (browse, upload, download, mkdir, delete) plus drag-and-drop APK install (uploaded to Download, 200 MB per file) |
-| Logs | App logs, redroid container logs, data self-check, and diagnostic log export |
+| Files | File center (browse, upload, download, mkdir, delete) plus drag-and-drop APK install (uploaded to Download, 1 GB per file, chunked streaming) |
+| Logs | App logs, redroid container logs, data self-check, third-party app crash/ANR package names, and diagnostic log export |
 | Settings | Grouped menu: Casting & Connection (Quality & Encoding / Connection & Relay / Connection Diagnostics), Personalization & Control (Appearance / Gamepad Mapping), Security & Sharing (Account & Security / Time-limited Share), Developer Tools (Open API / Agent key / CLI tool) |
-| About & Feedback | Version info, website, project links, donation, feedback, open-source licenses |
+| About & Feedback | Version info, website, anonymous install stats (which user are you), project links, donation, feedback, open-source licenses |
 
 > Changes in Settings take effect only after clicking "Save" in the corresponding card; otherwise a refresh restores defaults.
 
@@ -498,7 +506,7 @@ The console is a single-page app; the left sidebar (bottom navigation on narrow 
 
 1. On the "Cast" page click "Connect device" (or confirm the target in "Devices & Features")
 2. The page shows connecting; once ready the top bar shows "Connected" with live resolution/fps/bitrate
-3. Through the App Center entry or an HTTPS secure context the page starts with the WebSocket channel; on a plain HTTP port browsers hide WebCodecs, so it starts with WebRTC. Switch between WebSocket / WebRTC / WebTransport in "More → Casting channel" (applies to the current page only; WebTransport needs HTTPS and UDP 18446)
+3. Through the App Center entry or an HTTPS secure context the page starts with the WebSocket channel; on a plain HTTP port browsers hide WebCodecs, so it starts with WebRTC. Cycle WebSocket → WebTransport → WebRTC in "More → Casting channel" (applies to the current page only; WebTransport needs HTTPS and UDP 18446); an unavailable protocol is skipped or falls back automatically
 4. On failure the page shows the reason (HTTP status, SDP, ICE timeout, disconnect, etc.)
 
 ### 4. Screen Controls
@@ -507,6 +515,8 @@ The console is a single-page app; the left sidebar (bottom navigation on narrow 
 - **Swipe**: hold the left button and drag = AOSP swipe
 - **Keyboard**: type directly into the focused field
 - **Toolbar**: Connect / Back / Home / Menu / Fullscreen / Rotate / Screenshot / Paste; "More" adds casting channel, volume +/-, screen recording, copy to device and gamepad mapping
+- **Rotate**: rotates the Android picture only to the selected orientation (90 or 270 degrees shows landscape); it does not enter fullscreen or lock landscape automatically — tap Fullscreen manually when needed. Failures are reported with a reason
+- **Touch**: a dedicated transparent touch layer with legacy WebView touch-event fallback; control requests carry the login token, so clicks and swipes work on LAN and embedded pages
 - On mobile the layout is responsive; narrow screens use bottom navigation
 
 ### 5. Install APK
@@ -530,7 +540,7 @@ The console is a single-page app; the left sidebar (bottom navigation on narrow 
 | Action | Method |
 |--------|--------|
 | Screenshot | Toolbar "Screenshot" |
-| Rotate screen | Toolbar "Rotate" |
+| Rotate screen | Toolbar "Rotate"; rotates the picture only, no automatic fullscreen |
 | Change account/password | "Settings → Account & Security" |
 | View boot diagnostics | `/vol1/@appdata/yunxia/boot_diag.status` in the app data directory |
 
@@ -644,6 +654,8 @@ AOSP serial console (`androidboot.console=0`) disabled by default, reducing perf
 
 - **X86 devices**: Auto-detect `/dev/dri`, uses `gpu_mode=host` hardware acceleration when a usable GPU is present, software rendering otherwise
 - **ARM devices**: Mali/Adreno/VideoCore with working panfrost/lima/freedreno drivers also use GPU passthrough, software rendering otherwise
+- **Automatic fallback**: if an app keeps crashing on Vulkan/OpenGL/EGL under GPU passthrough, the watchdog falls back to software rendering once the evidence is confirmed and records diagnostics; Android 16 images keep GPU passthrough because software rendering crashes SurfaceFlinger
+- **Persistent manual switch**: choosing software rendering in the panel persists across restart and upgrade; a failed switch reports the actual error instead of claiming success. Run `bash scripts/switch_render.sh gpu` to retry GPU passthrough
 
 **GPU platform support matrix** (dual-machine tested + driver source-level conclusions):
 
@@ -704,7 +716,7 @@ deploy:
 This app runs AOSP apps on x86_64 (redroid container + ARM translation layer) and arm64 (native arm64 container). Compatibility has clear boundaries:
 
 ### ✅ Supported
-Most utility, productivity, media and system apps (x86-native or regular ARM translation paths); **WeChat** and other common apps run normally. Pure 32-bit ARM apps (armeabi-v7a) on x86_64 need the on-demand 32-bit translation bridge: since 4.0.0 nb32 is not bundled (Google proprietary component) and only the 64-bit layer is in the image — fetch it with `bash /vol1/@appcenter/yunxia/scripts/fetch_nb32.sh <url-or-archive>` and 32-bit-only APKs install and run; ARM devices run natively.
+Most utility, productivity, media and system apps (x86-native or regular ARM translation paths); **WeChat** and other common apps run normally. Pure 32-bit ARM apps (armeabi-v7a) on x86_64 need the on-demand 32-bit translation bridge: since 4.0.0 nb32 is not bundled (Google proprietary component) and only the 64-bit layer is in the image — fetch it with `bash /vol1/@appcenter/yunxia/scripts/fetch_nb32.sh <url-or-archive>` and 32-bit-only APKs install and run; ARM devices run natively. Automatic translation fallback switches only when the same crash report confirms a translation fault, and keeps the existing 32-bit ARM support when the backup layer is unavailable.
 
 ### ⚠️ Partially supported
 - **Slow cold start for large apps**: ARM apps may take 20-40 s to launch on low-end CPUs (translation overhead), then run normally
@@ -841,14 +853,14 @@ YunXia goes through **3 core translation/conversion layers** from hardware to br
 
 - **scrcpy** captures frames via AOSP's surfaceflinger (falls back to `screenrecord` on failure)
 - Encodes into **H.264** (H.265 optional), capture long edge defaults to 960 (configurable in "Settings → Quality & Encoding"), 2.5–10Mbps
-- Transmits to the browser over **WebSocket (default)**, **WebRTC** or **WebTransport (HTTP/3 QUIC)**, switchable in "More → Casting channel"
+- Transmits to the browser over **WebSocket (desktop default)**, **WebTransport (HTTP/3 QUIC)** or **WebRTC (mobile / no-WebCodecs default)**, cycle WebSocket → WebTransport → WebRTC in "More → Casting channel"
 - Browser decodes and displays; **AOSP system playback audio is enabled** (`audio_source=output`, Opus; the Codec2 software encoder is kept alive by `audio_fix.py`)
 
 ### Layer 4: ABI Instruction-Set Translation Layer (x86_64 only)
 
 - x86 images ship with Google's **libndk_translation**, translating ARM instructions to x86 via the Native Bridge mechanism
 - Current config (AOSP 12 image): `ro.dalvik.vm.native.bridge=libnb.so` (pointing at `libndk_translation.so`), `ro.enable.native.bridge.exec=1`
-- **64-bit ARM (arm64-v8a)** apps run on the 64-bit translator shipped in the image; **32-bit ARM (armeabi-v7a)** does not run by default (the app installs, then fails at launch because the 32-bit translator is missing). To run 32-bit-only apps, obtain the 32-bit translation bridge (nb32) and install it with `bash /vol1/@appcenter/yunxia/scripts/fetch_nb32.sh <url-or-archive>` (nb32 is a Google proprietary component; since 4.0.0 it is not bundled and must be obtained by the user)
+- **64-bit ARM (arm64-v8a)** apps run on the 64-bit translator shipped in the image; **32-bit ARM (armeabi-v7a)** does not run by default (the app installs, then fails at launch because the 32-bit translator is missing). To run 32-bit-only apps, obtain the 32-bit translation bridge (nb32) and install it with `bash /vol1/@appcenter/yunxia/scripts/fetch_nb32.sh <url-or-archive>` (nb32 is a Google proprietary component; since 4.0.0 it is not bundled and must be obtained by the user). Automatic translation fallback switches only when the same crash report confirms a translation fault, and keeps the existing 32-bit ARM support when the backup layer is unavailable
 - Image does **not** include libhoudini (Intel's other closed-source solution, must be obtained separately) or QEMU translator (only related property files, not an actual translator)
 - ARM devices: AOSP arm64 native, no translation layer needed
 
@@ -858,7 +870,7 @@ YunXia goes through **3 core translation/conversion layers** from hardware to br
 User clicks in browser
     │
     ▼
-WebSocket (default) / WebRTC / WebTransport receives H.264 ←── scrcpy encodes ←── surfaceflinger captures
+WebSocket / WebTransport / WebRTC receives H.264 ←── scrcpy encodes ←── surfaceflinger captures
     │                                                          │
     │                                                          ▼
     │                                                  AOSP (redroid)
@@ -958,7 +970,7 @@ This app has passed fnOS official 7-point self-check (basic info, permission dec
 ### 3. Network Mode (fncast host service + Docker ports)
 
 - `yunxia-redroid` runs AOSP on a bridge network; fncast listens on the host at 18445 (HTTP) and 18446 (HTTPS; UDP 18446 is the optional WebTransport channel), with no extra container
-- Casting uses WebSocket (TCP) by default; WebRTC / WebTransport can be switched in the page. For WebRTC, P2P is preferred and the configurable built-in TURN or a user-provided TURN covers complex NAT
+- Casting uses WebSocket (TCP) by default; WebTransport / WebRTC can be switched in the page. For WebRTC, P2P is preferred and the configurable built-in TURN or a user-provided TURN covers complex NAT
 - **Impact**: only 18445/18446 (console and casting channels) plus 3478/50000-50029 (optional built-in TURN) and 5556 (ADB, localhost by default) are exposed; TLS is provided by fncast's self-signed certificate or a front reverse proxy
 
 ### 4. Docker Group Permission
@@ -1205,7 +1217,7 @@ A: Casting uses the WebSocket (TCP) channel by default and no longer depends on 
 3. fncast status: `sh /vol1/@appcenter/yunxia/scripts/fncast_daemon.sh status`
 4. Local health: `curl -s http://127.0.0.1:18445/health`, check the `video`/`audio` fields
 5. Logs: `tail -40 /vol1/@appdata/yunxia/fncast.log` and `avd.log`
-6. If you manually switched to WebRTC / WebTransport, switch back to WebSocket in "More → Casting channel" to verify. WebRTC needs STUN/TURN and reachable UDP externally; WebTransport needs an HTTPS secure context and UDP 18446 reachable
+6. If you manually switched to WebTransport / WebRTC, switch back to WebSocket in "More → Casting channel" to verify. WebRTC needs STUN/TURN and reachable UDP externally; WebTransport needs an HTTPS secure context and UDP 18446 reachable
 
 ### Q: Container restarts repeatedly
 
@@ -1595,9 +1607,9 @@ To use a trusted certificate, replace the certificate/key used by 18446 with a r
 > **About Standalone Docker Container Version**: This project is currently published as an fnOS App Center FPK package. Standalone Docker Compose deployment is not yet available. The standalone Docker container version is planned for release after the app is stable on the App Center. Stay tuned.
 
 1. **Audio**: the OPUS audio encoder (Codec2) is enabled by default and recovers automatically after container restarts via the audio-repair watchdog. Note: output volume matches host system volume (if the container is at 100% but the host is at 50%, output is 50%)
-2. **External network access**: the default casting channel is WebSocket (TCP), which works through the fnOS reverse proxy directly; WebRTC UDP media cannot pass the TCP-only reverse proxy and needs a TURN relay (built-in configurable TURN, default external port 3478, relay range 50000-50029; or your own). Switch WebSocket / WebRTC / WebTransport in "More → Casting channel"
+2. **External network access**: the default casting channel is WebSocket (TCP), which works through the fnOS reverse proxy directly; WebRTC UDP media cannot pass the TCP-only reverse proxy and needs a TURN relay (built-in configurable TURN, default external port 3478, relay range 50000-50029; or your own). Switch WebSocket / WebTransport / WebRTC in "More → Casting channel"
 3. **fnOS APP**: use a mobile browser directly for better compatibility
-4. **ARM app compatibility**: ARM64 apps with anti-emulator detection or complex JIT may crash (translation layer capability boundary)
+4. **ARM app compatibility**: ARM64 apps with anti-emulator detection or complex JIT may crash (translation layer capability boundary); automatic translation fallback switches only when the same crash report confirms a translation fault, and keeps the existing 32-bit ARM support when the backup layer is unavailable
 5. **redroid non-privileged boundary**: since 4.1.5 the AOSP main container no longer uses `privileged`, and instead relies on an explicit minimal capability set, in-container binderfs and the custom seccomp filter; on very old kernels lacking binderfs or the required cgroup/namespace support the container may fail to boot — check the system version and attach logs when reporting
 6. **Casting authorization**: casting is provided by fncast, with no third-party license, device-count limit, or activation code
 7. **Video hardware codec**: hardware encoding and decoding are both enabled by default, gated on what `vainfo` actually reports; each falls back to software independently when the driver, frame size, or host `/dev/dri/renderD*` access is unavailable. Size limits are tiered by driver. Encoding can be disabled in the install wizard; decoding with `hwenc_ctl.sh decode off`
@@ -1609,7 +1621,7 @@ To use a trusted certificate, replace the certificate/key used by 18446 with a r
 13. **File center permissions**: file operations run as shell with `sdcard_rw` (1028) / `inet` (3003) groups, falling back to root on failure; the terminal `/api/exec` stays at 2000:2000
 14. **One-time preparation happens during installation**: hardware video encoding enablement, container resource limits, system hardening, and GPU permission fixes are done at install time to reduce background restarts and resource contention on first cast
 15. **Third-party app crashes**: an app that flashes its splash screen and returns to the home screen often has one of these causes: it ships only 32-bit ARM (armeabi-v7a) libraries while the x86 container has no 32-bit translation bridge installed (see `scripts/fetch_nb32.sh` above), it detects an emulator/root, it depends on GMS, or the app itself is incompatible. Since 4.1.2 the Logs page records the package name of third-party crashes/ANRs; since 4.1.3 it also recognises the `EM_X86_64 instead of EM_AARCH64` crash of ARM64-only hardened apps (for example some Pro象棋 builds) and explains that it is a third-party packer compatibility issue, not a YunXia system fault; update the app to the latest official build or use an unhardened / universal build. "Logs → Export diagnostic log" can be used for feedback; however the emulator cannot guarantee fixing crashes caused by third-party apps themselves.
-16. **An app fails to open under GPU passthrough but works with software rendering**: this is a Vulkan/OpenGL ES compatibility issue between that app and the current GPU/driver. Since 4.1.3, in GPU passthrough mode, if the crash buffer contains 2 independent graphics-related crash blocks, YunXia automatically falls back to software rendering once and records the diagnosis; run `bash scripts/switch_render.sh gpu` to retry GPU passthrough. Android 16 images keep GPU passthrough because software rendering crashes SurfaceFlinger there.
+16. **An app fails to open under GPU passthrough but works with software rendering**: this is a Vulkan/OpenGL ES compatibility issue between that app and the current GPU/driver. Since 4.1.3, in GPU passthrough mode, if the crash buffer contains 2 independent graphics-related crash blocks, YunXia automatically falls back to software rendering once and records the diagnosis; a manual software-rendering choice persists across restart and upgrade, and a failed switch reports the actual error. Run `bash scripts/switch_render.sh gpu` to retry GPU passthrough. Android 16 images keep GPU passthrough because software rendering crashes SurfaceFlinger there.
 
 ---
 
