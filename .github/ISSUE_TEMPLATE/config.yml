@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 使用说明与常见问题
+    url: https://github.com/lin1740/fnos-yunxia/blob/main/README.md
+    about: 安装、端口、兼容性和常见问题请先查阅 README。
+  - name: 安全漏洞私下报告
+    url: https://github.com/lin1740/fnos-yunxia/blob/main/SECURITY.md
+    about: 请勿在公开 Issue 中披露漏洞细节，按安全策略私下联系维护者。
+  - name: 社区交流 QQ 群
+    url: https://qm.qq.com/q/DF7nsBatFu
+    about: 使用交流、反馈和测试讨论。

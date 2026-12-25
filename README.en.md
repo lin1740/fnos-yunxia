@@ -1643,6 +1643,17 @@ Or give a star to support the project.
 
 ---
 
+## Contributing & Security
+
+- Code of Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- Contributing Guide: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Security Policy: [SECURITY.md](SECURITY.md)
+- Accessibility: [ACCESSIBILITY.md](ACCESSIBILITY.md)
+
+Please use the "Bug report" or "Feature request" issue template, and remove passwords, tokens, cookies, IP addresses, keys and other sensitive data from logs before posting. Do not report security vulnerabilities publicly.
+
+---
+
 ## Open Source License & Disclaimer
 
 ### Scope of the Project License

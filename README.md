@@ -1663,6 +1663,17 @@ OpenGL ES 渲染：主流 ARM SoC（Mali/Adreno/VideoCore）与 x86 AMD/Intel �
 
 ---
 
+## 参与贡献与安全反馈
+
+- 行为准则：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- 贡献指南：[CONTRIBUTING.md](CONTRIBUTING.md)
+- 安全漏洞报告：[SECURITY.md](SECURITY.md)
+- 无障碍说明：[ACCESSIBILITY.md](ACCESSIBILITY.md)
+
+提交 Issue 时请选择「问题反馈」或「功能建议」模板，并先移除日志中的密码、Token、Cookie、IP、密钥等敏感信息。安全漏洞请勿公开提交。
+
+---
+
 ## 开源许可和免责声明
 
 ### 许可适用范围
